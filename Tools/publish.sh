@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Publishes the DMG that Tools/release.sh built: a GitHub Release v<version>
-# holding "Cross Process.dmg", then the update feed (appcast.xml on main)
+# holding CrossProcess.dmg, then the update feed (appcast.xml on main)
 # pointing at it, which is what every copy of the app checks.
 #
 #     RELEASE_NOTES=$'First change\nSecond change' Tools/publish.sh
@@ -13,6 +13,8 @@ cd "${0:A:h}/.."
 
 repo=andrewlakata/cross-process
 name="Cross Process"
+# The download's name: no space, which GitHub would turn into a dot.
+asset=CrossProcess.dmg
 app=".build/$name.app"
 sign_update=.build/artifacts/sparkle/Sparkle/bin/sign_update
 
@@ -31,9 +33,9 @@ fi
 [[ ${RELEASE_NOTES:-} != *']]>'* ]] || { echo "RELEASE_NOTES can't contain ]]>." >&2; exit 1; }
 
 echo "==> $name $version ($build)"
-# Always this name, so …/releases/latest/download/Cross%20Process.dmg works.
+# Always this name, so …/releases/latest/download/CrossProcess.dmg works.
 work=.build/publish; rm -rf $work; mkdir -p $work
-dmg="$work/$name.dmg"
+dmg=$work/$asset
 cp $source $dmg
 
 echo "==> Signing the update for Sparkle"
@@ -51,7 +53,7 @@ fi
 
 echo "==> Creating GitHub Release $tag"
 gh release create $tag $dmg --repo $repo --title "$name $version" --notes "$notes"
-url="https://github.com/$repo/releases/download/$tag/${name// /%20}.dmg"
+url="https://github.com/$repo/releases/download/$tag/$asset"
 
 echo "==> Publishing the update feed"
 cat > appcast.xml <<XML
