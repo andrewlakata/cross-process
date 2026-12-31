@@ -3,14 +3,14 @@
   <channel>
     <title>Cross Process</title>
     <item>
-      <title>Version 0.1.2</title>
-      <pubDate>Thu, 31 Dec 2026 15:54:22 +0000</pubDate>
-      <sparkle:version>3</sparkle:version>
-      <sparkle:shortVersionString>0.1.2</sparkle:shortVersionString>
+      <title>Version 0.1.3</title>
+      <pubDate>Thu, 31 Dec 2026 16:19:16 +0000</pubDate>
+      <sparkle:version>4</sparkle:version>
+      <sparkle:shortVersionString>0.1.3</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/andrewlakata/cross-process/releases/tag/v0.1.2</link>
-      <description><![CDATA[<ul><li>Noise reduction now starts raws at Color 25, as other editors do, and Settings › Editor sets the starting amount.</li><li>Runs on macOS 14 Sonoma and later.</li><li>The app icon is rounded on macOS 14 and 15 instead of square.</li></ul>]]></description>
-      <enclosure url="https://github.com/andrewlakata/cross-process/releases/download/v0.1.2/CrossProcess.dmg" sparkle:edSignature="JPmuJh1pafMtZKcYAuz7ioQ1UQEHWZ8hIYu3NyeGmCpF39Kipu7VyBtA3ZV27/xNpKQ66Gma/OWKqdT6u4ENCw==" length="6023216" type="application/octet-stream"/>
+      <link>https://github.com/andrewlakata/cross-process/releases/tag/v0.1.3</link>
+      <description><![CDATA[<ul><li>Restores the current macOS look (Liquid Glass) on macOS 26 and later, which 0.1.2 lost.</li><li>The noise reduction setting's note no longer names another app.</li></ul>]]></description>
+      <enclosure url="https://github.com/andrewlakata/cross-process/releases/download/v0.1.3/CrossProcess.dmg" sparkle:edSignature="/E3XFY6hPgmkmv7jY/aWZZwR40VhEm0SEJVQNeusV1idt16v7PzRqn6LqH+bhgfYFWTATmRWn+Up+a0JbcxeDg==" length="6023652" type="application/octet-stream"/>
     </item>
   </channel>
 </rss>
