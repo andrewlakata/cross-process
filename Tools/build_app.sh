@@ -11,8 +11,8 @@ cd "${0:A:h}/.."
 
 # The version people see, and the build number Sparkle compares: raise the
 # build number with every release, or nobody is offered it.
-version=0.1.0
-build=1
+version=0.1.1
+build=2
 # Sparkle's update feed and the public half of the key that signs updates
 # (the private half is in the login keychain, under the account cross-process).
 feed=https://raw.githubusercontent.com/andrewlakata/cross-process/main/appcast.xml
