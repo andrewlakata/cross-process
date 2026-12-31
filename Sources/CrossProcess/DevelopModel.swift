@@ -976,6 +976,9 @@ final class DevelopModel {
 
     func zoomToFit() { zoom = nil }
 
+    /// Space: 100% from fitting; back to fitting from any zoom.
+    func toggleActualSize() { zoom = zoom == nil ? 1 : nil }
+
     /// Pinching: any zoom between fitting and 400%.
     func zoom(by factor: Double) {
         guard let fit = renderer?.fitScale() else { return }
@@ -992,19 +995,8 @@ final class DevelopModel {
         layout = .loupe
     }
 
-    func selectNext() { step(1) }
-    func selectPrevious() { step(-1) }
-
-    private func step(_ by: Int) {
-        clearExtraSelection()
-        let visible = visibleFiles
-        guard let selection, let i = visible.firstIndex(of: selection) else {
-            self.selection = visible.first
-            return
-        }
-        let j = i + by
-        if visible.indices.contains(j) { self.selection = visible[j] }
-    }
+    func selectNext() { move(to: neighbour(by: 1), extending: false) }
+    func selectPrevious() { move(to: neighbour(by: -1), extending: false) }
 
     func isEdited(_ url: URL) -> Bool {
         let e = url == selection ? currentEdits : edits[url]

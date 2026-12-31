@@ -247,6 +247,7 @@ private struct ShortcutSettings: View {
             Shortcut(name: "Previous Photo", keys: "←"),
             Shortcut(name: "Next Photo", keys: "→"),
             Shortcut(name: "Photo Above or Below", keys: "↑ ↓", note: "In the grid"),
+            Shortcut(name: "Extend Selection", keys: "⇧ ← → ↑ ↓"),
             Shortcut(name: "No Stars to 5 Stars", keys: "0 – 5"),
             Shortcut(name: "Pick", keys: "P"),
             Shortcut(name: "Reject", keys: "X"),
@@ -255,6 +256,7 @@ private struct ShortcutSettings: View {
             Shortcut(name: "Sync Edits to Selected", keys: "⇧⌘S"),
             Shortcut(name: "Reset Edits", keys: "⇧⌘R"),
             Shortcut(name: "Move to Trash", keys: "⌫"),
+            Shortcut(name: "Move to Trash Without Asking", keys: "⇧⌫", note: "Asks if the volume has no Trash"),
         ]),
         ("View", [
             Shortcut(name: "Grid", keys: "G"),
@@ -269,6 +271,7 @@ private struct ShortcutSettings: View {
             Shortcut(name: "Zoom In", keys: "⌘+"),
             Shortcut(name: "Zoom Out", keys: "⌘−"),
             Shortcut(name: "Zoom to Fit", keys: "⌘0"),
+            Shortcut(name: "Fit or 100%", keys: "Space", note: "In the loupe"),
             Shortcut(name: "Full Screen Preview", keys: "F"),
             Shortcut(name: "Leave Full Screen Preview", keys: "esc"),
         ]),

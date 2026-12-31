@@ -3,7 +3,7 @@ import AppKit
 import Foundation
 
 /// Selecting several photos: ⌘-click adds or removes one, Shift-click
-/// selects a run, ⌘A all of them. The photo last clicked stays the one open
+/// (or Shift and an arrow key) selects a run, ⌘A all of them. The photo last clicked stays the one open
 /// and edited; ratings, flags, pasting, resetting and export act on them all.
 extension DevelopModel {
     /// The selected photos, in the order shown.

@@ -7,13 +7,15 @@ import Sidecar
 /// Put Back brings them back; the app's own undo can't, so its history is
 /// cleared, as when another folder opens. On a volume with no Trash (a
 /// network share) they're deleted instead, as Finder does there, after a
-/// warning that says so.
+/// warning that says so. ⇧⌫ skips asking when all of them can come back
+/// from the Trash.
 extension DevelopModel {
     /// Asks, then moves `url` (and the photos selected with it) to the Trash,
     /// or deletes those on a volume without one. Virtual copies among them
     /// are removed, not trashed: the file is the original's. Trashing a
-    /// photo takes its copies with it.
-    func confirmTrashing(for url: URL?) {
+    /// photo takes its copies with it. Not `asking`, photos that all go to
+    /// the Trash go at once; it still asks before deleting any for good.
+    func confirmTrashing(for url: URL?, asking: Bool = true) {
         let picked = targets(for: url)
         guard !picked.isEmpty, !trashing else { return NSSound.beep() }
         let photos = picked.filter { !$0.isVirtualCopy }
@@ -23,6 +25,7 @@ extension DevelopModel {
         let theirCopies = files.contains { $0.isVirtualCopy && trashed.contains($0.originalPhoto) }
         let noTrash = Self.volumesWithoutTrash(photos)
         let deleting = photos.filter { noTrash[Self.volume(of: $0)] != nil }
+        if !asking, deleting.isEmpty, copies.isEmpty { return trash(photos) }
         let one = photos.count == 1
         let name = "\u{201C}\(photos[0].lastPathComponent)\u{201D}"
         let it = one ? "it" : "them"
