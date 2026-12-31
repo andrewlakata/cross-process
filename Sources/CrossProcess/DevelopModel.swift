@@ -587,7 +587,24 @@ final class DevelopModel {
                                window: event.window.map(ObjectIdentifier.init),
                                isRepeat: event.isARepeat)
             let handled = MainActor.assumeIsolated { self?.handle(key) ?? false }
-            return handled ? nil : event
+            if handled { return nil }
+            // A list (the sidebar) has the keyboard: a letter or number is a
+            // shortcut (P, X, G, the stars…), never the list's type-to-select,
+            // which would jump to the folder starting with it. The menus get
+            // it first; one that's off (no photo selected) does nothing.
+            let listKey = MainActor.assumeIsolated { () -> Bool in
+                guard let self, let window = self.mainWindow, event.window === window,
+                      !self.showingImport, window.attachedSheet == nil,
+                      window.firstResponder is NSTableView,
+                      event.modifierFlags.intersection([.command, .control, .option]).isEmpty,
+                      let typed = event.charactersIgnoringModifiers, typed.count == 1,
+                      typed.unicodeScalars.allSatisfy({ CharacterSet.alphanumerics.contains($0)
+                          || CharacterSet.punctuationCharacters.contains($0) || CharacterSet.symbols.contains($0) })
+                else { return false }
+                if NSApp.mainMenu?.performKeyEquivalent(with: event) != true { NSSound.beep() }
+                return true
+            }
+            return listKey ? nil : event
         }
         renderer?.onMagnify = { [weak self] amount in self?.zoom(by: 1 + amount) }
         renderer?.onFrame = { [weak self] ms in
