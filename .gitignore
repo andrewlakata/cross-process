@@ -1,0 +1,20 @@
+.DS_Store
+/.build/
+/.swiftpm/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+DerivedData/
+# Raw files, renders and paid profiles stay out of the repo
+*.nef
+*.NEF
+*.raf
+*.RAF
+*.tif
+*.tiff
+/Private/
+
+# Working notes stay local
+/TODO.md
+
+# Release builds (Tools/release.sh)
+/dist/

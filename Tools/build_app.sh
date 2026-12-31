@@ -1,0 +1,77 @@
+#!/bin/zsh
+# Builds ".build/Cross Process.app": the release binary, Sparkle.framework,
+# its Info.plist, the icon (made by Tools/make_icon.swift from
+# Tools/AppIcon.png, or its own drawing without one, again whenever either
+# changes) and a signature: ad-hoc, or Developer ID for a release.
+#
+#     Tools/build_app.sh && open ".build/Cross Process.app"
+#     SIGN_IDENTITY="Developer ID Application" Tools/build_app.sh   # what Tools/release.sh does
+set -euo pipefail
+cd "${0:A:h}/.."
+
+# The version people see, and the build number Sparkle compares: raise the
+# build number with every release, or nobody is offered it.
+version=0.1.0
+build=1
+# Sparkle's update feed and the public half of the key that signs updates
+# (the private half is in the login keychain, under the account cross-process).
+feed=https://raw.githubusercontent.com/andrewlakata/cross-process/main/appcast.xml
+public_key=Nd6+UU1C0yNj2N4P3Knx8Wm0fR6NVNt9tm9g070QFdg=
+identity=${SIGN_IDENTITY:--}
+
+swift build -c release --product CrossProcess
+
+app=".build/Cross Process.app"
+rm -rf $app/Contents/Frameworks
+mkdir -p $app/Contents/MacOS $app/Contents/Resources $app/Contents/Frameworks
+cp .build/release/CrossProcess $app/Contents/MacOS/CrossProcess
+ditto .build/release/Sparkle.framework $app/Contents/Frameworks/Sparkle.framework
+# Its XPC services are only for sandboxed apps, and this one isn't.
+rm -rf $app/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices $app/Contents/Frameworks/Sparkle.framework/XPCServices
+# Lensfun's lens database, for lens corrections (CC BY-SA 3.0, see its licence beside it).
+cp Sources/Lenses/Data/lensfun.json Sources/Lenses/Data/LENSFUN-LICENSE.txt $app/Contents/Resources/
+# Sparkle's MIT licence, which has to travel with it.
+cp .build/artifacts/sparkle/Sparkle/LICENSE $app/Contents/Resources/SPARKLE-LICENSE.txt
+
+icon=$app/Contents/Resources/AppIcon.icns
+art=Tools/AppIcon.png
+if [[ ! -f $icon || Tools/make_icon.swift -nt $icon || ( -f $art && $art -nt $icon ) ]]; then
+    if [[ -f $art ]]; then swift Tools/make_icon.swift $icon $art; else swift Tools/make_icon.swift $icon; fi
+    rm -rf ${icon:r}.iconset
+fi
+
+cat > $app/Contents/Info.plist <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>app.crossprocess.crossprocess</string>
+<key>CFBundleName</key><string>Cross Process</string>
+<key>CFBundleDisplayName</key><string>Cross Process</string>
+<key>CFBundleExecutable</key><string>CrossProcess</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>$version</string>
+<key>CFBundleVersion</key><string>$build</string>
+<key>LSMinimumSystemVersion</key><string>27.0</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSHumanReadableCopyright</key><string>Free software under the GNU GPL, version 3 or later.</string>
+<key>SUFeedURL</key><string>$feed</string>
+<key>SUPublicEDKey</key><string>$public_key</string>
+<key>SUEnableAutomaticChecks</key><true/>
+</dict></plist>
+PLIST
+
+# Inside out: Sparkle's helpers, the framework, then the app. A Developer ID
+# signature gets the hardened runtime and a timestamp, which notarizing needs.
+sign=(codesign --force --sign "$identity")
+[[ $identity == - ]] || sign+=(--options runtime --timestamp)
+sparkle=$app/Contents/Frameworks/Sparkle.framework
+$sign $sparkle/Versions/B/Autoupdate
+$sign $sparkle/Versions/B/Updater.app
+$sign $sparkle
+$sign $app
+# So Finder and the Dock pick up a changed icon: their cache goes by the
+# bundle's own date, which writing inside it does not change.
+touch $app
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f $app
+echo "built $app"

@@ -1,0 +1,8 @@
+lensfun.json is adapted from the Lensfun lens database
+(https://lensfun.github.io, https://github.com/lensfun/lensfun), made by the
+Lensfun contributors, by Tools/make_lensfun.py: rectilinear lenses only,
+reduced to the calibrations cross-process uses.
+
+The Lensfun database is licensed under the Creative Commons
+Attribution-ShareAlike 3.0 license (CC BY-SA 3.0), and so is lensfun.json:
+https://creativecommons.org/licenses/by-sa/3.0/
