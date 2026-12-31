@@ -9,7 +9,7 @@
       <sparkle:shortVersionString>0.1.2</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
       <link>https://github.com/andrewlakata/cross-process/releases/tag/v0.1.2</link>
-      <description><![CDATA[<ul><li>- Noise reduction now starts raws at Color 25, as Lightroom does, and Settings › Editor sets the starting amount.</li><li>- Runs on macOS 14 Sonoma and later.</li><li>- The app icon is rounded on macOS 14 and 15 instead of square.</li></ul>]]></description>
+      <description><![CDATA[<ul><li>Noise reduction now starts raws at Color 25, as other editors do, and Settings › Editor sets the starting amount.</li><li>Runs on macOS 14 Sonoma and later.</li><li>The app icon is rounded on macOS 14 and 15 instead of square.</li></ul>]]></description>
       <enclosure url="https://github.com/andrewlakata/cross-process/releases/download/v0.1.2/CrossProcess.dmg" sparkle:edSignature="JPmuJh1pafMtZKcYAuz7ioQ1UQEHWZ8hIYu3NyeGmCpF39Kipu7VyBtA3ZV27/xNpKQ66Gma/OWKqdT6u4ENCw==" length="6023216" type="application/octet-stream"/>
     </item>
   </channel>
