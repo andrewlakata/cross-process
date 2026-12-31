@@ -5,9 +5,9 @@
 #
 #     RELEASE_NOTES=$'First change\nSecond change' Tools/publish.sh
 #
-# A change a line; they're listed on the GitHub Release and in Sparkle's
-# update window. Needs Sparkle's signing key in the login keychain (account
-# cross-process) and `gh` signed in.
+# A change a line, with or without a leading "- "; they're listed on the
+# GitHub Release and in Sparkle's update window. Needs Sparkle's signing key
+# in the login keychain (account cross-process) and `gh` signed in.
 set -euo pipefail
 cd "${0:A:h}/.."
 
@@ -41,8 +41,14 @@ cp $source $dmg
 echo "==> Signing the update for Sparkle"
 signature=$($sign_update --account cross-process $dmg)
 
-changes=("${(@f)${RELEASE_NOTES:-}}")
-changes=(${changes:#})
+# One change a line. A line may come with its own list marker ("- ", "* "
+# or "• "); it's dropped, since the notes below add their own. Blank lines
+# are skipped.
+changes=()
+for line in "${(@f)${RELEASE_NOTES:-}}"; do
+    [[ $line =~ '^[[:space:]]*((-|[*]|•)[[:space:]]+)?(.*[^[:space:]])[[:space:]]*$' ]] || continue
+    changes+=("$match[3]")
+done
 notes="$name $version"
 description=""
 if (( ${#changes} )); then
