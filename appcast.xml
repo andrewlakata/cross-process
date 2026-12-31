@@ -2,5 +2,15 @@
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
     <title>Cross Process</title>
+    <item>
+      <title>Version 0.1.0</title>
+      <pubDate>Thu, 31 Dec 2026 04:29:10 +0000</pubDate>
+      <sparkle:version>1</sparkle:version>
+      <sparkle:shortVersionString>0.1.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
+      <link>https://github.com/andrewlakata/cross-process/releases/tag/v0.1.0</link>
+      <description><![CDATA[<ul><li>First public release</li></ul>]]></description>
+      <enclosure url="https://github.com/andrewlakata/cross-process/releases/download/v0.1.0/Cross%20Process.dmg" sparkle:edSignature="XFShnTJmP3s0iStqDWUm012JHoG2bSOXA7BBp7ijjeAyoKOZfzcxfrDADySnhwSmqCfxbY/02/RmDhcQ44fpDg==" length="4944005" type="application/octet-stream"/>
+    </item>
   </channel>
 </rss>
