@@ -48,7 +48,7 @@ Get Cross Process directly from [crossprocess.app](https://www.crossprocess.app)
 
 ## Requirements
 
-macOS 27 or later on Apple silicon. Building needs Xcode 27 or later.
+macOS 14 Sonoma or later, on Apple silicon. Building needs Xcode 27 or later.
 
 ## Building
 

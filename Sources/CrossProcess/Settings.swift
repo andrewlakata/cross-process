@@ -50,8 +50,7 @@ struct SettingsView: View {
                 .frame(width: 560, height: 500, alignment: .top)
                 // The title bar and tabs on a lighter gray all the time, not
                 // only while the pointer is over them.
-                .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
-                .toolbarBackground(Color(white: 0.17), for: .windowToolbar)
+                .persistentToolbarBackground(Color(white: 0.17))
                 .tabItem { Label(tab.title, systemImage: tab.symbol) }
                 .tag(tab)
             }
@@ -154,6 +153,12 @@ private struct EditorSettings: View {
     private var rawStartLensOptions: LensCorrectionOptions {
         RawStartLens.options(enabled: rawStartLens, distortion: rawStartDistortion, vignetting: rawStartVignetting)
     }
+    @AppStorage(RawStartNoise.luminanceKey) private var rawNoiseLuminance = NoiseReduction.standard.luminance
+    @AppStorage(RawStartNoise.colorKey) private var rawNoiseColor = NoiseReduction.standard.color
+    /// While a slider is held: photos follow when it's let go, not at
+    /// every step.
+    @State private var draggingNoise = false
+    private var rawNoise: NoiseReduction { NoiseReduction(luminance: rawNoiseLuminance, color: rawNoiseColor) }
 
     var body: some View {
         SettingsPage(title: "Editor") {
@@ -184,9 +189,28 @@ private struct EditorSettings: View {
                 .disabled(!rawStartLens)
                 .opacity(rawStartLens ? 1 : 0.5)
             }
+            SettingsCard {
+                HStack(alignment: .top) {
+                    SettingsHeading(title: "Noise reduction",
+                                    note: "For raw photos. Photos you've set noise reduction on keep their own. Lightroom starts raws at Color 25.")
+                    Spacer(minLength: 16)
+                    Button("Reset") {
+                        rawNoiseLuminance = NoiseReduction.standard.luminance
+                        rawNoiseColor = NoiseReduction.standard.color
+                    }
+                    .disabled(rawNoise == .standard)
+                }
+                Divider()
+                SettingsSlider(title: "Luminance", value: $rawNoiseLuminance, dragging: $draggingNoise)
+                    .help("Smooths the fine grain of high-ISO photos")
+                SettingsSlider(title: "Color", value: $rawNoiseColor, dragging: $draggingNoise)
+                    .help("Removes speckles of false colour, mostly in the shadows")
+            }
         }
         .onChange(of: rawStartLook) { _, new in model.changeRawDefaultLook(to: new.look) }
         .onChange(of: rawStartLensOptions) { _, new in model.changeRawDefaultLens(to: new) }
+        .onChange(of: rawNoise) { _, new in if !draggingNoise { model.changeRawDefaultNoise(to: new) } }
+        .onChange(of: draggingNoise) { _, held in if !held { model.changeRawDefaultNoise(to: rawNoise) } }
     }
 }
 
@@ -386,6 +410,37 @@ private struct SettingsHeading: View {
     }
 }
 
+/// A row with a 0...100 slider, in whole numbers: a title at the left,
+/// the value at the right.
+private struct SettingsSlider: View {
+    let title: String
+    @Binding var value: Double
+    @Binding var dragging: Bool
+
+    /// Rounded here, not by a step: a stepped slider draws a tick for each.
+    private var whole: Binding<Double> {
+        Binding { value } set: { value = $0.rounded() }
+    }
+
+    var body: some View {
+        HStack(spacing: 16) {
+            Text(title).font(SettingsText.name)
+                .accessibilityHidden(true)
+            Spacer(minLength: 16)
+            Slider(value: whole, in: 0...100) { Text(title) } onEditingChanged: { dragging = $0 }
+                .labelsHidden()
+                .controlSize(.small)
+                .tint(Color(white: 0.62))
+                .frame(width: 220)
+            Text(value.formatted(.number.precision(.fractionLength(0))))
+                .font(SettingsText.name)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .frame(width: 28, alignment: .trailing)
+        }
+    }
+}
+
 /// A row with a switch at its right: a title, and a note under it if any.
 private struct SettingsSwitch: View {
     let title: String
@@ -412,6 +467,20 @@ private struct SettingsSwitch: View {
                 // The graphite accent draws an on switch nearly as dark as an off one.
                 .tint(Color(white: 0.62))
                 .accessibilityHint(note ?? "")
+        }
+    }
+}
+
+extension View {
+    /// The window's toolbar always on this colour, by macOS 15's call where
+    /// there is one, else the older one that does the same.
+    @ViewBuilder func persistentToolbarBackground(_ color: Color) -> some View {
+        if #available(macOS 15, *) {
+            toolbarBackgroundVisibility(.visible, for: .windowToolbar)
+                .toolbarBackground(color, for: .windowToolbar)
+        } else {
+            toolbarBackground(.visible, for: .windowToolbar)
+                .toolbarBackground(color, for: .windowToolbar)
         }
     }
 }

@@ -2,6 +2,7 @@ import AppKit
 import ColorPipeline
 import Lenses
 import SwiftUI
+import os
 
 /// What raw photos show before they are given a look: the built-in
 /// Standard (close to the camera's own picture), or none (the neutral base
@@ -45,6 +46,31 @@ enum RawStartLens {
         func bool(_ key: String, _ fallback: Bool) -> Bool { d.object(forKey: key) as? Bool ?? fallback }
         return options(enabled: bool(key, defaults.enabled), distortion: bool(distortionKey, defaults.distortion),
                        vignetting: bool(vignettingKey, defaults.vignetting))
+    }
+}
+
+/// The noise reduction raw photos start with, Lightroom's colour 25 unless
+/// changed in Settings. Photos whose sidecar says nothing of noise
+/// reduction follow it. Held here as well as on DevelopModel, so a
+/// `PhotoEdits` made anywhere starts from it.
+enum RawStartNoise {
+    static let luminanceKey = "rawNoiseLuminance"
+    static let colorKey = "rawNoiseColor"
+
+    static var saved: NoiseReduction {
+        let d = UserDefaults.standard
+        func value(_ key: String, _ fallback: Double) -> Double {
+            min(max(d.object(forKey: key) as? Double ?? fallback, 0), 100)
+        }
+        return NoiseReduction(luminance: value(luminanceKey, NoiseReduction.standard.luminance),
+                              color: value(colorKey, NoiseReduction.standard.color))
+    }
+
+    private static let held = OSAllocatedUnfairLock(initialState: saved)
+    /// The setting now.
+    static var current: NoiseReduction {
+        get { held.withLock { $0 } }
+        set { held.withLock { $0 = newValue } }
     }
 }
 

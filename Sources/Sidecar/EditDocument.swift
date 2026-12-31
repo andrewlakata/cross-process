@@ -49,7 +49,8 @@ public struct EditSettings: Codable, Sendable, Equatable {
     public var splitToning: SplitToningSettings?
     /// Sharpening; nil means none.
     public var sharpening: SharpeningSettings?
-    /// Noise reduction; nil means none.
+    /// Noise reduction; nil means the standard: colour 25, luminance 0
+    /// (`NoiseReductionSettings.standard`), as Lightroom starts a raw.
     public var noiseReduction: NoiseReductionSettings?
     /// Lens corrections; nil means none.
     public var lensCorrection: LensCorrectionSettings?
@@ -155,6 +156,10 @@ public struct NoiseReductionSettings: Codable, Sendable, Equatable {
         self.luminance = luminance
         self.color = color
     }
+
+    /// What a raw starts with, and what a sidecar without noise reduction
+    /// means: Lightroom's own default for raws, colour 25.
+    public static let standard = NoiseReductionSettings(luminance: 0, color: 25)
 }
 
 /// Lens corrections: the lens's distortion and colour fringing, and its

@@ -85,7 +85,7 @@ extension DevelopModel {
         if !e.colorMixer.isNeutral { groups.insert(.selectiveColor) }
         if !e.splitToning.isNeutral { groups.insert(.splitToning) }
         if e.sharpening.isOn { groups.insert(.sharpening) }
-        if e.noiseReduction.isOn { groups.insert(.noiseReduction) }
+        if e.noiseReduction != rawDefaultNoise { groups.insert(.noiseReduction) }
         if e.lens != plain.lens { groups.insert(.lensCorrections) }
         if e.grainAmount > 0 { groups.insert(.grain) }
         return groups

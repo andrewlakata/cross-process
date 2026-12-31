@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "cross-process",
-    platforms: [.macOS("27.0")],
+    platforms: [.macOS(.v14)],
     products: [
         .library(name: "RawDecode", targets: ["RawDecode"]),
         .library(name: "Sidecar", targets: ["Sidecar"]),

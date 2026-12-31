@@ -123,10 +123,11 @@ public enum CameraRawXMP {
         put("Sharpness", plain(s.sharpening?.amount))
         let radius: Double = s.sharpening?.radius ?? 1
         put("SharpenRadius", String(format: "%+.1f", radius))
-        // Lightroom's Noise Reduction. Written at 0 too: left out, Lightroom
-        // would apply its default colour noise reduction (25).
-        put("LuminanceSmoothing", plain(s.noiseReduction?.luminance))
-        put("ColorNoiseReduction", plain(s.noiseReduction?.color))
+        // Lightroom's Noise Reduction, written as it is, colour 25 when not
+        // set (the app's standard and Lightroom's own default for a raw).
+        let noise = s.noiseReduction ?? .standard
+        put("LuminanceSmoothing", plain(noise.luminance))
+        put("ColorNoiseReduction", plain(noise.color))
 
         // Lightroom's profile corrections: one switch, with distortion and
         // vignetting each scaled (0 is none) and fringing on its own switch.

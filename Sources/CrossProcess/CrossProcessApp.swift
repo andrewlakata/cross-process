@@ -343,7 +343,7 @@ struct ContentView: View {
                     Button("Import…", systemImage: "square.and.arrow.down") { model.showingImport = true }
                         .help("Import photos from a card or folder (⇧⌘I)")
                 }
-                ToolbarSpacer(.fixed, placement: .primaryAction)
+                ToolbarGap(flexible: false)
                 // Toggle buttons, not a segmented control: no separator lines
                 // come and go between the unselected ones.
                 ToolbarItemGroup(placement: .primaryAction) {
@@ -386,7 +386,7 @@ struct ContentView: View {
                                  selection: $panelMode)
                         .help("Export settings (⌘4)")
                 }
-                ToolbarSpacer(.flexible, placement: .primaryAction)
+                ToolbarGap(flexible: true)
                 if panelMode == .edit {
                     ToolbarItem(placement: .primaryAction) {
                         Button("Reset Edits", systemImage: "arrow.counterclockwise") { model.resetDevelop() }
@@ -989,14 +989,14 @@ struct DevelopPanel: View {
             }
 
             if !model.isDisplayImage {
-                folding("Noise Reduction", edited: model.noiseReduction.isOn) {
+                folding("Noise Reduction", edited: model.noiseReduction != model.rawDefaultNoise) {
                     slider("Luminance", value: $model.noiseReduction.luminance, in: NoiseReduction.range, step: 1,
-                           format: "%.0f", unchanged: model.noiseReduction.luminance == 0,
-                           reset: { model.noiseReduction.luminance = 0 })
+                           format: "%.0f", unchanged: model.noiseReduction.luminance == model.rawDefaultNoise.luminance,
+                           reset: { model.noiseReduction.luminance = model.rawDefaultNoise.luminance })
                         .help("Smooths the fine grain of high-ISO photos; edges are kept. Zoom to 100% to judge it")
                     slider("Color", value: $model.noiseReduction.color, in: NoiseReduction.range, step: 1,
-                           format: "%.0f", unchanged: model.noiseReduction.color == 0,
-                           reset: { model.noiseReduction.color = 0 })
+                           format: "%.0f", unchanged: model.noiseReduction.color == model.rawDefaultNoise.color,
+                           reset: { model.noiseReduction.color = model.rawDefaultNoise.color })
                         .help("Removes speckles and blotches of false colour, mostly in the shadows")
                 }
             }
@@ -1190,13 +1190,13 @@ struct ResettableSlider: NSViewRepresentable {
             slider.needsDisplay = true
         }
         slider.onDoubleClick = { [coordinator = context.coordinator] in coordinator.parent.reset() }
-        let size: NSControl.ControlSize = switch context.environment.controlSize {
+        var size: NSControl.ControlSize = switch context.environment.controlSize {
         case .mini: .mini
         case .small: .small
         case .large: .large
-        case .extraLarge: .extraLarge
         default: .regular
         }
+        if #available(macOS 26, *), context.environment.controlSize == .extraLarge { size = .extraLarge }
         if slider.controlSize != size { slider.controlSize = size }
     }
 
@@ -1481,5 +1481,17 @@ private struct LookMenu: View {
 
     private func isSaved(_ look: Look) -> Bool {
         look.isBuiltIn || model.lookLibrary.contains { $0.folder == look.folder }
+    }
+}
+
+/// Space between groups of toolbar buttons: macOS 26's spacer, fixed or
+/// flexible. Before macOS 26 toolbars have none, and the groups sit together.
+struct ToolbarGap: ToolbarContent {
+    let flexible: Bool
+
+    var body: some ToolbarContent {
+        if #available(macOS 26, *) {
+            ToolbarSpacer(flexible ? .flexible : .fixed, placement: .primaryAction)
+        }
     }
 }

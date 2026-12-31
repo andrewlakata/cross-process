@@ -7,7 +7,7 @@ import Observation
 import RawDecode
 import Sidecar
 import SwiftUI
-import Synchronization
+import os
 
 /// How the preview shows the photo.
 enum ViewMode: Sendable {
@@ -52,8 +52,8 @@ struct PhotoEdits: Equatable {
     var vibrance = 0.0
     var splitToning = SplitToning()
     var sharpening = Sharpening()
-    /// Luminance and colour noise reduction (raws).
-    var noiseReduction = NoiseReduction()
+    /// Luminance and colour noise reduction (raws), from the setting.
+    var noiseReduction = RawStartNoise.current
     /// Lens corrections, from what's known of the lens (`DevelopSession.lens`).
     var lens = LensCorrectionOptions()
     /// Straighten and crop; nil is the whole photo.
@@ -141,7 +141,7 @@ final class DevelopModel {
         return profile
     }
 
-    nonisolated static let lensProfiles = Mutex<[URL: LensProfile?]>([:])
+    nonisolated static let lensProfiles = OSAllocatedUnfairLock<[URL: LensProfile?]>(initialState: [:])
 
     /// A photo's details without decoding it.
     nonisolated static func header(of url: URL) throws -> RawHeader {
@@ -411,7 +411,7 @@ final class DevelopModel {
     var vibrance = 0.0 { didSet { if vibrance != oldValue { scheduleRender() } } }
     var splitToning = SplitToning() { didSet { if splitToning != oldValue { scheduleRender() } } }
     var sharpening = Sharpening() { didSet { if sharpening != oldValue { scheduleRender() } } }
-    var noiseReduction = NoiseReduction() { didSet { if noiseReduction != oldValue { scheduleRender() } } }
+    var noiseReduction = RawStartNoise.current { didSet { if noiseReduction != oldValue { scheduleRender() } } }
     var lens = LensCorrectionOptions() { didSet { if lens != oldValue { scheduleRender() } } }
     var recovery = true { didSet { scheduleRender() } }
     var lookAmount = 1.0 { didSet { scheduleRender() } }
@@ -427,6 +427,11 @@ final class DevelopModel {
     /// Photos whose sidecar says nothing of lens corrections, so theirs
     /// follow the setting; photos with no sidecar follow it too.
     @ObservationIgnored var lensFollowsDefault: Set<URL> = []
+    /// The noise reduction raws start with, by the setting (`RawStartNoise`).
+    var rawDefaultNoise = RawStartNoise.current
+    /// Photos whose sidecar says nothing of noise reduction, so theirs
+    /// follows the setting; photos with no sidecar follow it too.
+    @ObservationIgnored var noiseFollowsDefault: Set<URL> = []
     /// Thumbnails on screen now, by how many cells show each.
     @ObservationIgnored var visibleThumbnails: [URL: Int] = [:]
 
@@ -1073,6 +1078,40 @@ final class DevelopModel {
         scheduleRender()
     }
 
+    /// The setting changed: raws left on the old noise reduction move to the
+    /// new, on screen and in their thumbnails. Their sidecars need no
+    /// change, since they say nothing of it.
+    func changeRawDefaultNoise(to new: NoiseReduction) {
+        let old = rawDefaultNoise
+        guard new != old else { return }
+        if let selection { saveEdits(for: selection) }
+        rawDefaultNoise = new
+        RawStartNoise.current = new
+        func follows(_ url: URL) -> Bool {
+            !ImageDecoder.isImage(url) && (savedEdits[url] == nil || noiseFollowsDefault.contains(url))
+        }
+        func moved(_ e: PhotoEdits?) -> PhotoEdits? {
+            guard var e, e.noiseReduction == old else { return e }
+            e.noiseReduction = new
+            return e
+        }
+        for url in Array(edits.keys) where url != selection && follows(url) {
+            guard edits[url]?.noiseReduction == old else { continue }
+            edits[url] = moved(edits[url])
+            savedEdits[url] = moved(savedEdits[url])
+            refreshThumbnailIfShown(url)
+        }
+        guard let url = selection, follows(url), noiseReduction == old else { return }
+        edits[url] = moved(edits[url])
+        savedEdits[url] = moved(savedEdits[url])
+        restoredBaseline = moved(restoredBaseline)
+        restoring = true
+        noiseReduction = new
+        restoring = false
+        resetUndoBaseline()
+        scheduleRender()
+    }
+
     /// The setting changed: raws left on the old start look move to the
     /// new one, on screen and in their thumbnails. Their sidecars need no
     /// change, since they name no look.
@@ -1618,7 +1657,7 @@ final class DevelopModel {
         vibrance = 0
         splitToning = SplitToning()
         sharpening = Sharpening()
-        noiseReduction = NoiseReduction()
+        noiseReduction = rawDefaultNoise
         lens = defaultLens(for: selection)
         crop = nil
         cropAspect = .original

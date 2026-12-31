@@ -1,8 +1,11 @@
 #!/bin/zsh
 # Builds ".build/Cross Process.app": the release binary, Sparkle.framework,
-# its Info.plist, the icon (made by Tools/make_icon.swift from
-# Tools/AppIcon.png, or its own drawing without one, again whenever either
-# changes) and a signature: ad-hoc, or Developer ID for a release.
+# its Info.plist, the icon and a signature: ad-hoc, or Developer ID for a
+# release. The icon comes from Tools/AppIcon.png (square, edge to edge),
+# remade whenever it or Tools/make_icon.swift changes, twice over: an
+# Assets.car that Xcode's actool compiles, which macOS 26 and later round
+# and light themselves, and an .icns already rounded and inset
+# (Tools/make_icon.swift) for older macOS, which shows icons as they are.
 #
 #     Tools/build_app.sh && open ".build/Cross Process.app"
 #     SIGN_IDENTITY="Developer ID Application" Tools/build_app.sh   # what Tools/release.sh does
@@ -39,6 +42,31 @@ if [[ ! -f $icon || Tools/make_icon.swift -nt $icon || ( -f $art && $art -nt $ic
     if [[ -f $art ]]; then swift Tools/make_icon.swift $icon $art; else swift Tools/make_icon.swift $icon; fi
     rm -rf ${icon:r}.iconset
 fi
+# The image as an Icon Composer document, one layer, compiled into the
+# Assets.car that macOS 26 and later take the icon from (CFBundleIconName).
+# Without Xcode's actool, the .icns alone does.
+assets=$app/Contents/Resources/Assets.car
+if [[ -f $art && ( ! -f $assets || $art -nt $assets || $0 -nt $assets ) ]] && xcrun --find actool >/dev/null 2>&1; then
+    # Absolute paths: actool reads relative ones against another folder.
+    work=$PWD/.build/icon doc=$PWD/.build/icon/AppIcon.icon
+    rm -rf $work && mkdir -p $doc/Assets $work/out
+    cp $art $doc/Assets/AppIcon.png
+    cat > $doc/icon.json <<'JSON'
+{
+  "groups" : [
+    {
+      "layers" : [ { "glass" : false, "image-name" : "AppIcon.png", "name" : "AppIcon" } ],
+      "shadow" : { "kind" : "neutral", "opacity" : 0.5 },
+      "translucency" : { "enabled" : false, "value" : 0.5 }
+    }
+  ],
+  "supported-platforms" : { "squares" : [ "macOS" ] }
+}
+JSON
+    xcrun actool $doc --compile $work/out --platform macosx --minimum-deployment-target 14.0 \
+        --app-icon AppIcon --output-partial-info-plist $work/out/partial.plist >/dev/null
+    cp $work/out/Assets.car $assets
+fi
 
 cat > $app/Contents/Info.plist <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -49,10 +77,11 @@ cat > $app/Contents/Info.plist <<PLIST
 <key>CFBundleDisplayName</key><string>Cross Process</string>
 <key>CFBundleExecutable</key><string>CrossProcess</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
+<key>CFBundleIconName</key><string>AppIcon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$version</string>
 <key>CFBundleVersion</key><string>$build</string>
-<key>LSMinimumSystemVersion</key><string>27.0</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSHumanReadableCopyright</key><string>Free software under the GNU GPL, version 3 or later.</string>
 <key>SUFeedURL</key><string>$feed</string>

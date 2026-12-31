@@ -27,6 +27,10 @@ public struct NoiseReduction: Equatable, Sendable {
 
     public var isOn: Bool { luminance > 0 || color > 0 }
 
+    /// What a raw starts with: colour 25, luminance 0, as in Lightroom, so
+    /// shadows and high ISOs aren't speckled with false colour.
+    public static let standard = NoiseReduction(luminance: 0, color: 25)
+
     /// Added under the square root: the read noise floor, in scene units
     /// (1 is the white point), so the shadows' noise isn't overrated.
     static let offset: Float = 0.002

@@ -83,7 +83,10 @@ final class EditSidecars: @unchecked Sendable {
     /// Writes these settings into the photo's sidecar, keeping any other
     /// fields already in it (snapshots, settings from a newer version). A
     /// virtual copy's go into its original's sidecar, among its copies.
-    func save(_ settings: EditSettings, for url: URL, completion: @escaping @Sendable (Error?) -> Void) {
+    /// `noiseDefault` is what no noise reduction means, written out in full
+    /// for other raw editors.
+    func save(_ settings: EditSettings, for url: URL, noiseDefault: NoiseReductionSettings = .standard,
+              completion: @escaping @Sendable (Error?) -> Void) {
         queue.async { [self] in
             do {
                 if let number = url.virtualCopy {
@@ -131,7 +134,9 @@ final class EditSidecars: @unchecked Sendable {
                 } catch SidecarError.changedOnDisk {
                     throw SaveError.changedOnDisk
                 }
-                writeXMP(document.settings, for: url)
+                var xmp = document.settings
+                if xmp.noiseReduction == nil { xmp.noiseReduction = noiseDefault }
+                writeXMP(xmp, for: url)
                 completion(nil)
             } catch {
                 completion(error)
@@ -246,7 +251,8 @@ extension PhotoEdits {
         if sharpening.isOn {
             s.sharpening = SharpeningSettings(amount: sharpening.amount, radius: sharpening.radius)
         }
-        if noiseReduction.isOn {
+        // Left out at the setting, which is what nil means.
+        if noiseReduction != RawStartNoise.current {
             s.noiseReduction = NoiseReductionSettings(luminance: noiseReduction.luminance, color: noiseReduction.color)
         }
         if lens.isOn {
@@ -474,7 +480,8 @@ extension DevelopModel {
         let settings = current.sidecarSettings(for: url, defaultLook: defaultLook(for: url), defaultLens: defaultLens(for: url))
         noteLookFollowsDefault(url, settings)
         let edited = settings != EditSettings()
-        sidecars.save(settings, for: url) { error in
+        let noise = NoiseReductionSettings(luminance: rawDefaultNoise.luminance, color: rawDefaultNoise.color)
+        sidecars.save(settings, for: url, noiseDefault: noise) { error in
             Task { @MainActor in
                 if let error { self.saveFailed(url, previous: previous, error: error) }
                 else {
@@ -495,6 +502,7 @@ extension DevelopModel {
     func noteLookFollowsDefault(_ url: URL, _ settings: EditSettings) {
         if settings.look == nil { lookFollowsDefault.insert(url) } else { lookFollowsDefault.remove(url) }
         if settings.lensCorrection == nil { lensFollowsDefault.insert(url) } else { lensFollowsDefault.remove(url) }
+        if settings.noiseReduction == nil { noiseFollowsDefault.insert(url) } else { noiseFollowsDefault.remove(url) }
     }
 
     private func saveFailed(_ url: URL, previous: PhotoEdits?, error: Error) {

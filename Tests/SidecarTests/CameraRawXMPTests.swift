@@ -228,11 +228,15 @@ import Testing
         let crs = CameraRawXMP.properties(s, frame: nil).crs
         #expect(text(crs["LuminanceSmoothing"]) == "30")
         #expect(text(crs["ColorNoiseReduction"]) == "46")
-        // None written as none: Lightroom's own default would add colour
-        // noise reduction.
+        // Not set is the standard, colour 25, as Lightroom starts a raw.
         let plain = CameraRawXMP.properties(EditSettings(), frame: nil).crs
         #expect(text(plain["LuminanceSmoothing"]) == "0")
-        #expect(text(plain["ColorNoiseReduction"]) == "0")
+        #expect(text(plain["ColorNoiseReduction"]) == "25")
+        // Turned off is written as off.
+        s.noiseReduction = NoiseReductionSettings(luminance: 0, color: 0)
+        let off = CameraRawXMP.properties(s, frame: nil).crs
+        #expect(text(off["LuminanceSmoothing"]) == "0")
+        #expect(text(off["ColorNoiseReduction"]) == "0")
     }
 
     @Test func lensCorrectionsUseLightroomsSwitches() {
