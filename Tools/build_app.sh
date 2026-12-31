@@ -22,7 +22,14 @@ feed=https://raw.githubusercontent.com/andrewlakata/cross-process/main/appcast.x
 public_key=Nd6+UU1C0yNj2N4P3Knx8Wm0fR6NVNt9tm9g070QFdg=
 identity=${SIGN_IDENTITY:--}
 
-swift build -c release --product CrossProcess
+# The SDK goes to the link as -isysroot. Without it, SwiftPM's link stamps
+# the app as built with the SDK of its minimum macOS (14), and macOS 26 and
+# later then draw it in their old look instead of Liquid Glass.
+sdk_path=$(xcrun --sdk macosx --show-sdk-path)
+swift build -c release --product CrossProcess \
+    -Xswiftc -Xclang-linker -Xswiftc -isysroot -Xswiftc -Xclang-linker -Xswiftc $sdk_path
+sdk=$(vtool -show-build .build/release/CrossProcess | awk '$1 == "sdk" { print $2 }')
+[[ ${sdk%%.*} -ge 26 ]] || { echo "built with the macOS $sdk SDK, not 26 or later" >&2; exit 1; }
 
 app=".build/Cross Process.app"
 rm -rf $app/Contents/Frameworks

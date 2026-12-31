@@ -192,7 +192,7 @@ private struct EditorSettings: View {
             SettingsCard {
                 HStack(alignment: .top) {
                     SettingsHeading(title: "Noise reduction",
-                                    note: "For raw photos. Photos you've set noise reduction on keep their own. Lightroom starts raws at Color 25.")
+                                    note: "For raw photos. Photos you've set noise reduction on keep their own. Other editors start raws at Color 25.")
                     Spacer(minLength: 16)
                     Button("Reset") {
                         rawNoiseLuminance = NoiseReduction.standard.luminance
