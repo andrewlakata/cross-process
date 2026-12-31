@@ -51,7 +51,7 @@ import SwiftUI
 
     func checkForUpdates() { controller?.checkForUpdates(nil) }
 
-    /// The installed version, "0.1.1 (2)".
+    /// The installed version, "0.1.2 (3)".
     static var installedVersion: String {
         let info = Bundle.main.infoDictionary ?? [:]
         let version = info["CFBundleShortVersionString"] as? String ?? "development"
