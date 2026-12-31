@@ -1261,6 +1261,7 @@ private struct FoldingHeader: View {
             .padding(.bottom, open ? 0 : 10)
         }
         .buttonStyle(.plain)
+        .classicSectionHeader()
         .help(open ? "Hide \(title)" : "Show \(title)\(edited ? " (edited)" : "")")
     }
 }

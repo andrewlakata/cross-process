@@ -46,7 +46,7 @@ struct WelcomeView: View {
                     Button(action: addFolder) {
                         Text("Add Folder…").frame(minWidth: 160)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .prominentButton()
                     .controlSize(.large)
                     .keyboardShortcut(.defaultAction)
                     Text("or drop a folder here")

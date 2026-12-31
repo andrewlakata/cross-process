@@ -47,7 +47,7 @@ struct ExportSettings: View {
     }
 
     var body: some View {
-        Section("Format") {
+        TitledSection("Format") {
             Picker("Format", selection: $format) {
                 Text("JPEG").tag(ExportOptions.Format.jpeg)
                 Text("HEIC").tag(ExportOptions.Format.heic)
@@ -78,7 +78,7 @@ struct ExportSettings: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
 
-        Section("Size") {
+        TitledSection("Size") {
             Picker("Size", selection: $size) {
                 Text("Full size").tag(ExportOptions.Size.full)
                 Text("6 MP").tag(ExportOptions.Size.megapixels6)
@@ -103,7 +103,7 @@ struct ExportSettings: View {
             }
         }
 
-        Section("Metadata") {
+        TitledSection("Metadata") {
             Toggle("Rating & flags", isOn: $includeRating)
                 .help("The photo's stars, and whether it's a pick or a reject")
             Toggle("Location (GPS)", isOn: $includeLocation)
@@ -126,7 +126,7 @@ struct ExportSettings: View {
                       systemImage: "square.and.arrow.up")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .prominentButton()
             .controlSize(.large)
             .disabled(model.selection == nil || model.exporting)
             .help("Export the selected photos with their edits (⌘E)")

@@ -47,7 +47,7 @@ struct DescriptionFields: View {
         let shownPartial = s.partialKeywords.filter {
             !removed.contains($0.lowercased()) && !addedSet.contains($0.lowercased())
         }
-        Section(urls.count > 1 ? "Description · \(urls.count) photos" : "Description") {
+        TitledSection(urls.count > 1 ? "Description · \(urls.count) photos" : "Description") {
             TextField("Title", text: $title, prompt: Text(s.title == nil ? "Mixed" : ""))
             TextField("Caption", text: $caption, prompt: Text(s.caption == nil ? "Mixed" : ""), axis: .vertical)
                 .lineLimit(2...6)

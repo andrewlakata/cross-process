@@ -50,7 +50,7 @@ struct ImportView: View {
                     .keyboardShortcut(.cancelAction)
             }
             Button(importButtonTitle) { importer.start(done: finished) }
-                .buttonStyle(.borderedProminent)
+                .prominentButton()
                 .keyboardShortcut(.defaultAction)
                 .disabled(!importer.canImport)
         }
@@ -248,7 +248,7 @@ private struct ImportOptions: View {
 
     var body: some View {
         Form {
-            Section("Library") {
+            TitledSection("Library") {
                 FolderField(url: importer.libraryRoot, placeholder: "No library folder") { importer.chooseLibrary() }
                 TextField("Folders", text: $importer.settings.folderPattern)
                     .font(.callout.monospaced())
@@ -256,7 +256,7 @@ private struct ImportOptions: View {
                 exampleRow(exampleFolder.isEmpty ? "the library folder itself" : exampleFolder)
             }
 
-            Section("File names") {
+            TitledSection("File names") {
                 Toggle("Rename files", isOn: $importer.settings.renames)
                 if importer.settings.renames {
                     HStack {
@@ -275,7 +275,7 @@ private struct ImportOptions: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
 
-            Section("Dates") {
+            TitledSection("Dates") {
                 Picker("New day starts at", selection: $importer.settings.dayStartHour) {
                     ForEach(Self.dayStarts, id: \.self) { hour in
                         Text(hour == 0 ? "Midnight" : "\(hour) AM").tag(hour)
@@ -290,13 +290,13 @@ private struct ImportOptions: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
 
-            Section("Files") {
+            TitledSection("Files") {
                 Toggle("Import JPEGs too", isOn: $importer.settings.includeJPEGs)
                 Text("Photos already in the library are skipped. Nothing on the card is changed or deleted, and every copy is checked against the original.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
-            Section("Backup") {
+            TitledSection("Backup") {
                 Toggle("Second copy to another drive", isOn: $importer.backupEnabled)
                 if importer.backupEnabled {
                     FolderField(url: importer.backupRoot, placeholder: "No backup folder") { importer.chooseBackup() }

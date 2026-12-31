@@ -74,18 +74,6 @@ struct FolderTree: View {
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didUnmountNotification)) { _ in
             model.checkFolders()
         }
-        .overlay {
-            if model.roots.isEmpty {
-                ContentUnavailableView {
-                    Label("No Folders", systemImage: "folder.badge.plus")
-                } description: {
-                    Text("Add a folder of raw files.")
-                } actions: {
-                    Button("Add Folder…") { model.chooseFolder() }
-                }
-            }
-        }
-
         .confirmationDialog(deleteTitle, isPresented: deleteAsked, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 if let id = model.deletingAlbum { model.deleteAlbum(id) }
@@ -135,7 +123,10 @@ private struct SidebarHeading<Accessory: View>: View {
                 Spacer()
                 accessory
             }
-            .padding(.top, lineAbove ? 14 : 0)
+            // The first heading: in the old look the list starts right at
+            // the line under the toolbar, so it gets the room the edit
+            // panel's first heading has.
+            .padding(.top, lineAbove ? 14 : ClassicLook.isOn ? 10 : 0)
             .padding(.bottom, FolderTree.headingGap)
             .padding(.trailing, 8)
             .contentShape(Rectangle())

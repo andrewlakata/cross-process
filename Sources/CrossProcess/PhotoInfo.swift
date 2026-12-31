@@ -10,7 +10,7 @@ struct PhotoInfo: View {
 
     var body: some View {
         if let url = model.selection {
-            Section("File") {
+            TitledSection("File") {
                 row("Name", url.photoName)
                 row("Folder", folderText(url))
                     .help(url.deletingLastPathComponent().path)
@@ -30,7 +30,7 @@ struct PhotoInfo: View {
             }
 
             if let m = model.metadata {
-                Section("Capture") {
+                TitledSection("Capture") {
                     // The camera's clock, as it was set.
                     if let date = m.captureDate {
                         row("Date", date.formatted(date: .abbreviated, time: .standard))
