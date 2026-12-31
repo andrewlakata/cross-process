@@ -3,14 +3,14 @@
   <channel>
     <title>Cross Process</title>
     <item>
-      <title>Version 0.1.0</title>
-      <pubDate>Thu, 31 Dec 2026 04:29:10 +0000</pubDate>
-      <sparkle:version>1</sparkle:version>
-      <sparkle:shortVersionString>0.1.0</sparkle:shortVersionString>
+      <title>Version 0.1.1</title>
+      <pubDate>Thu, 31 Dec 2026 13:29:23 +0000</pubDate>
+      <sparkle:version>2</sparkle:version>
+      <sparkle:shortVersionString>0.1.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/andrewlakata/cross-process/releases/tag/v0.1.0</link>
-      <description><![CDATA[<ul><li>First public release</li></ul>]]></description>
-      <enclosure url="https://github.com/andrewlakata/cross-process/releases/download/v0.1.0/CrossProcess.dmg" sparkle:edSignature="XFShnTJmP3s0iStqDWUm012JHoG2bSOXA7BBp7ijjeAyoKOZfzcxfrDADySnhwSmqCfxbY/02/RmDhcQ44fpDg==" length="4944005" type="application/octet-stream"/>
+      <link>https://github.com/andrewlakata/cross-process/releases/tag/v0.1.1</link>
+      <description><![CDATA[<ul><li>Letter and number shortcuts (Pick, Reject, stars, Grid…) now work when the folder list has the keyboard, instead of jumping to a folder starting with that letter.</li><li>Photos on a volume with no Trash, such as a network drive, can now be deleted permanently, after a warning.</li><li>Photos that couldn't be moved to the Trash no longer disappear from the grid.</li></ul>]]></description>
+      <enclosure url="https://github.com/andrewlakata/cross-process/releases/download/v0.1.1/CrossProcess.dmg" sparkle:edSignature="QcioEkxJS9Ysk4lTkk1YdYSoRkxuyK66o8oxXNfjs4TlhAsXX0DKPbAl4mvGZzBEMs6mMZA+dKo9ZkYm8CrwDw==" length="4966878" type="application/octet-stream"/>
     </item>
   </channel>
 </rss>
