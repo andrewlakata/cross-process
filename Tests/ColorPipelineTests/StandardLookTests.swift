@@ -51,6 +51,37 @@ import Testing
         #expect(chromaGain(SIMD3(0.1, 0.2, 0.45)) > orange + 0.08, "blue")
     }
 
+    /// Tuned minus its contrast and saturation boosts: the fit alone.
+    var fitOnly: Look {
+        var s = Look.StandardSettings.tuned
+        s.contrast = 1
+        s.saturation = 1
+        return Look.makeStandard(s)
+    }
+
+    @Test func contrastIsTenPercentAboveTheFit() {
+        func slope(_ l: Look) -> Double {
+            let lo = oklab(l.applyDisplay(SIMD3(repeating: 0.15), amount: 1)).x
+            let hi = oklab(l.applyDisplay(SIMD3(repeating: 0.21), amount: 1)).x
+            return hi - lo
+        }
+        let ratio = slope(look) / slope(fitOnly)
+        #expect(ratio > 1.07 && ratio < 1.13, "slope at middle grey \(ratio)× the fit's")
+        // Middle grey itself stays where the fit puts it.
+        let grey = SIMD3(repeating: 0.18)
+        #expect(abs(oklab(look.applyDisplay(grey, amount: 1)).x - oklab(fitOnly.applyDisplay(grey, amount: 1)).x) < 0.005)
+    }
+
+    @Test func saturationIsTenPercentAboveTheFit() {
+        // Middle-grey-ish colours, not grey: their lightness barely moves
+        // with contrast, so the chroma ratio is the saturation boost.
+        for c in [SIMD3(0.24, 0.16, 0.14), SIMD3(0.14, 0.19, 0.2), SIMD3(0.16, 0.2, 0.14)] {
+            let boosted = simd_length(SIMD2(oklab(look.applyDisplay(c, amount: 1)).y, oklab(look.applyDisplay(c, amount: 1)).z))
+            let fit = simd_length(SIMD2(oklab(fitOnly.applyDisplay(c, amount: 1)).y, oklab(fitOnly.applyDisplay(c, amount: 1)).z))
+            #expect(boosted / fit > 1.07 && boosted / fit < 1.13, "\(c): \(boosted / fit)× the fit's chroma")
+        }
+    }
+
     @Test func amountZeroLeavesThePhoto() {
         let c = SIMD3(0.4, 0.2, 0.1)
         #expect(simd_length(look.applyDisplay(c, amount: 0) - c) < 1e-9)

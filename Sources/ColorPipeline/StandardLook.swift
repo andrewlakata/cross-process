@@ -32,6 +32,14 @@ extension Look {
         public var chroma: Double
         /// Lightness above which the chroma gain fades to 1 by white.
         public var chromaFadeFrom: Double
+        /// Extra contrast on top of the lightness curve: its slope at middle
+        /// grey is multiplied by this, with black, white and middle grey
+        /// staying where the curve puts them. 1 leaves the curve as it is.
+        public var contrast: Double
+        /// Extra saturation on top of the per-hue gains: every colour's
+        /// chroma in the midtones is multiplied by this (easing off toward
+        /// white as the gains do). 1 leaves them as they are.
+        public var saturation: Double
         /// OKLab (a, b) added in the shadows and in the highlights: a cast,
         /// as film and its scanner give. Black and white stay as they are.
         public var shadowTint = SIMD2<Double>.zero
@@ -43,7 +51,7 @@ extension Look {
 
         public init(lightness: ToneCurve.Points, hues: [Double], chromaByHue: [Double], hueShift: [Double],
                     lightnessByChroma: [Double], chroma: Double = 1, chromaFadeFrom: Double,
-                    shadowTint: SIMD2<Double> = .zero, highlightTint: SIMD2<Double> = .zero,
+                    contrast: Double = 1, saturation: Double = 1, shadowTint: SIMD2<Double> = .zero, highlightTint: SIMD2<Double> = .zero,
                     greyMix: SIMD3<Double>? = nil) {
             precondition(hues.count == chromaByHue.count && hues.count == hueShift.count
                          && hues.count == lightnessByChroma.count && hues.count >= 2)
@@ -54,6 +62,8 @@ extension Look {
             self.lightnessByChroma = lightnessByChroma
             self.chroma = chroma
             self.chromaFadeFrom = chromaFadeFrom
+            self.contrast = contrast
+            self.saturation = saturation
             self.shadowTint = shadowTint
             self.highlightTint = highlightTint
             self.greyMix = greyMix
@@ -63,7 +73,9 @@ extension Look {
         /// of a ColorChecker shot at six exposures, against this app's base
         /// rendering of the same raws: the curve from the grey patches, the
         /// per-hue settings from the colours. Greens and blues gain the most
-        /// colour, reds, oranges and yellows little.
+        /// colour, reds, oranges and yellows little. Then 10% more contrast
+        /// and saturation than the fit, by preference: the fit alone looked
+        /// a little flat.
         public static let tuned = StandardSettings(
             lightness: [SIMD2(0, 0), SIMD2(0.15, 0.142), SIMD2(0.2, 0.183), SIMD2(0.3, 0.276), SIMD2(0.45, 0.428),
                         SIMD2(0.6, 0.59), SIMD2(0.7, 0.718), SIMD2(0.75, 0.79), SIMD2(0.81, 0.872),
@@ -72,7 +84,21 @@ extension Look {
             chromaByHue: [1.19, 1.173, 1.092, 1.041, 1.238, 1.256, 1.0, 1.16, 1.339, 1.326, 1.313, 1.187],
             hueShift: [2.78, 3.29, -5.52, -0.97, -0.31, -2.48, -3.98, 5.6, 0.8, -1.63, -2.32, -0.84],
             lightnessByChroma: [0.069, 0.054, -0.003, -0.17, -0.144, -0.04, 0.192, 0.168, 0.069, 0.065, 0.113, 0.168],
-            chromaFadeFrom: 0.8)
+            chromaFadeFrom: 0.8, contrast: 1.1, saturation: 1.1)
+
+        /// OKLab lightness of middle grey (0.18), which the display
+        /// transform leaves at 0.18.
+        static let midGreyL = cbrt(0.18)
+
+        /// The lightness curve, then `contrast` about where it puts middle
+        /// grey: a power on each side of it, so the slope there is scaled by
+        /// `contrast` while 0 and 1 stay put.
+        func curve(_ L: Double) -> Double {
+            let y = ToneCurve.evaluate(lightness, at: min(max(L, 0), 1))
+            guard contrast != 1 else { return y }
+            let p = ToneCurve.evaluate(lightness, at: Self.midGreyL)
+            return y < p ? p * pow(y / p, contrast) : 1 - (1 - p) * pow((1 - y) / (1 - p), contrast)
+        }
 
         /// The settings at an OKLab hue (degrees): chroma gain, hue turn,
         /// lightness per chroma.
@@ -91,7 +117,7 @@ extension Look {
             let j = (i + 1) % n
             let w = pow(cos(.pi / 2 * t), 2)
             func blend(_ v: [Double]) -> Double { w * v[i] + (1 - w) * v[j] }
-            return (1 + (blend(chromaByHue) - 1) * chroma, blend(hueShift), blend(lightnessByChroma))
+            return ((1 + (blend(chromaByHue) - 1) * chroma) * saturation, blend(hueShift), blend(lightnessByChroma))
         }
     }
 
@@ -138,7 +164,7 @@ extension Look {
         let (hueGain, turn, lift) = s.atHue(hue)
         // Hue settings fade in from grey, which has no hue to go by.
         let colourful = ColorMixer.smoothstep(0, 0.02, chroma)
-        let curved = ToneCurve.evaluate(s.lightness, at: min(max(L, 0), 1))
+        let curved = s.curve(L)
         // Full effect through the midtones, none at white, so highlights
         // stay clean (and near-white greys, which the table blends from
         // colours around them, stay neutral).
@@ -181,7 +207,7 @@ extension Look {
     static func greyColor(_ input: SIMD3<Double>, mix: SIMD3<Double>, _ s: StandardSettings) -> SIMD3<Double> {
         let grey = max(simd_dot(simd_max(input, .zero), mix / mix.sum()), 0)
         // OKLab lightness of a grey is its cube root.
-        let L = ToneCurve.evaluate(s.lightness, at: min(cbrt(grey), 1))
+        let L = s.curve(cbrt(grey))
         let out = SIMD3<Double>(repeating: L * L * L)
         return encodedProPhoto(out)
     }

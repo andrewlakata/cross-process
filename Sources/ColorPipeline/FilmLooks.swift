@@ -7,21 +7,26 @@ import simd
 /// not a copy of any film's or anyone's profile.
 extension Look {
     /// Warm, punchy colour negative: a gentle S-curve with a soft
-    /// shoulder, rich reds, oranges and yellows, vivid greens kept cool, not
-    /// yellow, deep royal-blue skies, and a warm cast that grows toward
+    /// shoulder and Standard's extra contrast, rich reds, oranges and
+    /// yellows, vivid greens kept cool, not yellow (yellowish greens, where
+    /// most foliage sits, turn toward blue and gain less colour than
+    /// yellows), deep royal-blue skies, and a warm cast that grows toward
     /// the highlights.
     public static let colorFilmSettings = StandardSettings(
         lightness: [SIMD2(0, 0), SIMD2(0.1, 0.065), SIMD2(0.25, 0.215), SIMD2(0.5, 0.515),
                     SIMD2(0.75, 0.79), SIMD2(0.9, 0.922), SIMD2(1, 0.985)],
-        //        red   orange yellow green  cyan   sky    blue   purple
-        hues: [25, 55, 95, 135, 185, 230, 265, 320],
-        chromaByHue: [1.36, 1.3, 1.3, 1.2, 1.1, 1.3, 1.3, 1.15],
-        hueShift: [3, 2, -4, 1, 4, 5, 3, 0],
-        lightnessByChroma: [0.02, 0.04, 0.06, 0, 0, -0.02, -0.04, 0],
+        //   red   orange yellow yellow-green green cyan sky  blue  purple
+        hues: [25, 55, 95, 122, 140, 185, 230, 265, 320],
+        chromaByHue: [1.36, 1.3, 1.3, 1.12, 1.2, 1.1, 1.3, 1.3, 1.15],
+        hueShift: [3, 2, -4, 8, 6, 4, 5, 3, 0],
+        lightnessByChroma: [0.02, 0.04, 0.06, -0.02, 0, 0, -0.02, -0.04, 0],
         chroma: 1.4,
         chromaFadeFrom: 0.82,
+        contrast: StandardSettings.tuned.contrast,
         shadowTint: SIMD2(0.001, 0.005),
-        highlightTint: SIMD2(0.003, 0.011))
+        // Warm but not lemony: less yellow than red in the light tones
+        // than at first, which turned clouds and whites yellow.
+        highlightTint: SIMD2(0.004, 0.007))
 
     /// Contrasty 35mm black and white, pushed a little: deep blacks, bright
     /// highlights, a steep middle. Its grey takes more from blue and less

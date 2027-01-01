@@ -58,6 +58,30 @@ import Testing
         }
     }
 
+    func hue(_ lab: SIMD3<Double>) -> Double { atan2(lab.z, lab.y) * 180 / .pi }
+
+    @Test func yellowishGreensTurnTowardBlue() {
+        // Lime, sunlit leaf and grass: OKLab hues about 121°, 127° and 135°.
+        for c in [SIMD3(0.3, 0.4, 0.05), SIMD3(0.18, 0.28, 0.05), SIMD3(0.12, 0.25, 0.05)] {
+            let turn = hue(oklab(Look.colorFilm.applyDisplay(c, amount: 1))) - hue(oklab(c))
+            #expect(turn > 4, "\(c): hue turns \(turn)°")
+        }
+        // A true yellow stays yellow rather than going green.
+        let yellow = SIMD3(0.5, 0.45, 0.05)
+        #expect(hue(oklab(Look.colorFilm.applyDisplay(yellow, amount: 1))) - hue(oklab(yellow)) < 1)
+    }
+
+    @Test func colorFilmHasStandardsExtraContrast() {
+        #expect(Look.colorFilmSettings.contrast == Look.StandardSettings.tuned.contrast)
+        var flat = Look.colorFilmSettings
+        flat.contrast = 1
+        let plain = Look.makeStandard(flat)
+        func slope(_ l: Look) -> Double {
+            oklab(l.applyDisplay(SIMD3(repeating: 0.21), amount: 1)).x - oklab(l.applyDisplay(SIMD3(repeating: 0.15), amount: 1)).x
+        }
+        #expect(slope(Look.colorFilm) / slope(plain) > 1.07)
+    }
+
     @Test func standardIsUnchangedByTheNewSettings() {
         #expect(Look.standard.folder == Look.standardFolder)
         #expect(Look.StandardSettings.tuned.greyMix == nil)

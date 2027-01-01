@@ -45,7 +45,8 @@ let usage = """
       --look <folder>      apply a converted look preset folder (pipeline only)
       --look-amount <n>    look strength, 0...2 (default 1)
       --standard           the built-in Standard look
-      --standard-chroma <n>, --standard-curve <x:y,…>
+      --standard-chroma <n>, --standard-curve <x:y,…>,
+      --standard-contrast <n>, --standard-saturation <n>
                            Standard with other settings, for tuning
       --no-look-curve      skip the look's own tone curve
       --simulate-clip <f>  for testing recovery: clip the sensor at fraction f of its
@@ -118,6 +119,12 @@ while !args.isEmpty {
     case "--standard-chroma":
         standard = standard ?? .tuned
         standard!.chroma = Double(floatValue(arg))
+    case "--standard-contrast":
+        standard = standard ?? .tuned
+        standard!.contrast = Double(floatValue(arg))
+    case "--standard-saturation":
+        standard = standard ?? .tuned
+        standard!.saturation = Double(floatValue(arg))
     case "--standard-curve":
         // Points "x:y,x:y,…" between (0,0) and (1,1).
         guard let text = args.first else { fail(usage) }
