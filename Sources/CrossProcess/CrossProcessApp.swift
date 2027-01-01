@@ -384,7 +384,7 @@ struct ContentView: View {
                         .help("Edit sliders (⌘1)")
                     // Cropping is done in the loupe: in the grid, Crop opens
                     // the selected photo to crop it (see onChange(of: panelMode)).
-                    ChoiceToggle(title: "Crop", symbol: "scissors", value: PanelMode.crop,
+                    ChoiceToggle(title: "Crop", symbol: "crop", value: PanelMode.crop,
                                  selection: $panelMode)
                         .help(model.layout == .grid ? "Open the selected photo to crop and straighten it (⌘2)"
                               : "Crop and straighten (⌘2)")
