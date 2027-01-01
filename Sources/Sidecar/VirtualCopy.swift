@@ -26,6 +26,11 @@ extension URL {
         return parts.url ?? self
     }
 
+    /// The folder the photo is in, the same for the photo and its copies.
+    /// (`deletingLastPathComponent()` keeps a copy's mark, which would make
+    /// each copy a folder of its own.)
+    public var photoFolder: URL { originalPhoto.deletingLastPathComponent() }
+
     /// Virtual copy `number` of this photo.
     public func virtualCopy(_ number: Int) -> URL {
         let original = originalPhoto

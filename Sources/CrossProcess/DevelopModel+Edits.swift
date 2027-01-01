@@ -241,7 +241,9 @@ extension PhotoEdits {
                      aspect: cropAspect.rawValue, portrait: cropPortrait)
             },
             highlightRecovery: recovery ? nil : false,
-            look: look.map { LookReference(name: $0.name, path: $0.folder?.path ?? "") } ?? missingLook,
+            // A missing look stays named until another is chosen; the
+            // default showing in its place is never written over it.
+            look: missingLook ?? look.map { LookReference(name: $0.name, path: $0.folder?.path ?? "") },
             lookAmount: lookAmount == 1 ? nil : lookAmount,
             whiteBalancePreset: whiteBalancePreset == "As shot" || whiteBalancePreset == DevelopModel.customPreset
                 ? nil : whiteBalancePreset)
@@ -371,7 +373,11 @@ extension PhotoEdits {
             } else if let loaded = looks[reference.path] {
                 look = loaded
             } else {
+                // Not on this Mac (removed, or never added here): the photo
+                // shows with what raws start with, and keeps naming its own
+                // look, which it gets back once that look is added again.
                 missingLook = reference
+                look = defaultLook
             }
         } else {
             look = defaultLook

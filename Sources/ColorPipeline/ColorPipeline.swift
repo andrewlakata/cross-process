@@ -665,6 +665,10 @@ public final class ColorPipeline: @unchecked Sendable {
 
     /// A finished image's pixels as a half-float texture, kept on the GPU.
     func uploadImage(_ image: DisplayImage) throws -> MTLTexture {
+        // Past the limit Metal stops the app rather than failing.
+        guard max(image.width, image.height) <= ImageDecoder.maxEdge else {
+            throw ColorPipelineError.gpu("a \(image.width) × \(image.height) image is larger than the GPU allows")
+        }
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba16Float, width: image.width,
                                                                   height: image.height, mipmapped: false)
         descriptor.usage = [.shaderRead]

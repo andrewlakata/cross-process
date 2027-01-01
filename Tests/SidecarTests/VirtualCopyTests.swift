@@ -18,6 +18,17 @@ import Testing
         #expect(copy.virtualCopy(3).virtualCopy == 3)
     }
 
+    /// The grid starts a new folder section where the folder changes: a
+    /// copy must be in its photo's folder, not one of its own.
+    @Test func aCopyIsInItsPhotosFolder() {
+        let folder = URL(fileURLWithPath: "/Photos/2026 Trip", isDirectory: true)
+        #expect(photo.photoFolder == folder)
+        #expect(photo.virtualCopy(1).photoFolder == folder)
+        #expect(photo.virtualCopy(2).photoFolder == photo.virtualCopy(1).photoFolder)
+        // What went wrong before: the mark stays on the folder.
+        #expect(photo.virtualCopy(1).deletingLastPathComponent() != folder)
+    }
+
     @Test func namesSayWhichCopy() {
         #expect(photo.photoName == "DSC_1902.NEF")
         #expect(photo.virtualCopy(1).photoName == "DSC_1902.NEF (Copy 1)")

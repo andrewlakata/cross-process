@@ -155,7 +155,7 @@ extension DevelopModel {
         var groups: [[URL]] = []
         var folder: URL?
         for url in files {
-            let parent = url.deletingLastPathComponent()
+            let parent = url.photoFolder
             if parent == folder, !groups.isEmpty { groups[groups.count - 1].append(url) }
             else { groups.append([url]); folder = parent }
         }

@@ -1421,18 +1421,19 @@ private struct LookMenu: View {
             }
             // On this photo but not saved in the app: from an older edit,
             // or given at launch.
-            if let look = model.look, !isSaved(look), look.cameraProfile == nil {
+            if model.missingLook == nil, let look = model.look, !isSaved(look), look.cameraProfile == nil {
                 item("\(look.name) (not saved)", selected: true) {}
             }
             if let missing = model.missingLook {
-                item("\(missing.name) (missing)", selected: true) {}
+                item("\(missing.name) (missing)" + (model.look.map { ", showing \($0.name)" } ?? ""), selected: true) {}
             }
             Divider()
             // After the menu closes: the open panel is modal.
             Button("Add Looks…") { DispatchQueue.main.async { model.addLook() } }
-            if let look = model.look, isSaved(look), !look.isBuiltIn {
+            if model.missingLook == nil, let look = model.look, isSaved(look), !look.isBuiltIn {
                 Button("Remove \u{201C}\(look.name)\u{201D}…") { removing = look }
             }
+            Button("Show Looks in Finder") { model.showLooksInFinder() }
         } label: {
             // Drawn here, not by the system, so it spans the panel's full
             // width with the name at the left, whatever the name's length.
@@ -1510,11 +1511,12 @@ private struct LookMenu: View {
         Toggle(title, isOn: Binding(get: { selected }, set: { _ in action() }))
     }
 
-    private func isCurrent(_ look: Look) -> Bool { model.look?.folder == look.folder }
+    /// The default standing in for a missing look isn't ticked: the missing one is.
+    private func isCurrent(_ look: Look) -> Bool { model.missingLook == nil && model.look?.folder == look.folder }
 
     private var title: String {
-        if let look = model.look { return look.name }
         if let missing = model.missingLook { return "\(missing.name) (missing)" }
+        if let look = model.look { return look.name }
         return "None"
     }
 

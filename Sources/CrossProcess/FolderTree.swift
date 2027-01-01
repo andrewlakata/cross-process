@@ -58,6 +58,8 @@ struct FolderTree: View {
             model.checkFolders()
             model.refreshCollections()
             model.watchFolders()
+            model.watchUnmounts()
+            model.refreshEjectableVolumes()
         }
         // Back from Finder or another app: photos may have come or gone.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -66,13 +68,16 @@ struct FolderTree: View {
             model.recheckOpen()
             model.folderColorsRevision += 1   // a colour set in Finder meanwhile
             model.loadPresets()               // presets renamed or grouped in Finder
+            model.refreshLookLibrary()        // looks added, renamed or removed in Finder
         }
         // A drive or network volume connected or ejected: its folders come back, or go unavailable.
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didMountNotification)) { _ in
             model.checkFolders()
+            model.refreshEjectableVolumes()
         }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didUnmountNotification)) { _ in
             model.checkFolders()
+            model.refreshEjectableVolumes()
         }
         .confirmationDialog(deleteTitle, isPresented: deleteAsked, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
@@ -317,6 +322,8 @@ private struct FolderRow: View {
     private func label(_ entry: FolderIndex.Entry?) -> some View {
         let color = model.folderColor(url)
         let unavailable = model.unavailability(of: url)
+        // As Finder's sidebar: an eject button on a drive or network volume.
+        let volume = isRoot && unavailable == nil ? model.ejectableVolumes[key] : nil
         return HStack {
             Label {
                 HStack(spacing: 5) {
@@ -342,6 +349,9 @@ private struct FolderRow: View {
                 let count = model.includeSubfolders ? model.folderTotals[key] ?? entry.raws : entry.raws
                 SidebarCount(count: count)
             }
+            if let volume {
+                EjectButton(volume: volume, model: model)
+            }
         }
         .help(unavailable.map { $0.explain("This folder") + " Its photos show as they were last seen." } ?? "")
         .tag(LibrarySource.folder(url))
@@ -359,6 +369,10 @@ private struct FolderRow: View {
                 .disabled(unavailable != nil)
             if isRoot {
                 Divider()
+                if let volume {
+                    Button("Eject \u{201C}\(volume.name)\u{201D}") { model.eject(volume) }
+                        .disabled(model.ejecting.contains(volume.url.path))
+                }
                 Button("Remove from Sidebar") { model.remove(root: url) }
             }
         }
@@ -374,5 +388,28 @@ private struct SidebarCount: View {
         Text(count.formatted())
             .font(.system(size: 10).monospacedDigit())
             .foregroundStyle(.tertiary)
+    }
+}
+
+/// Ejects a sidebar folder's drive or network volume, after saving edits
+/// and stopping reads from it (DevelopModel+Eject).
+private struct EjectButton: View {
+    let volume: EjectableVolume
+    let model: DevelopModel
+
+    var body: some View {
+        let busy = model.ejecting.contains(volume.url.path)
+        Button {
+            model.eject(volume)
+        } label: {
+            Image(systemName: "eject.fill")
+                .font(.system(size: 9))
+                .foregroundStyle(.secondary)
+                .opacity(busy ? 0.4 : 1)
+        }
+        .buttonStyle(.borderless)
+        .disabled(busy)
+        .help("Eject \u{201C}\(volume.name)\u{201D}. Edits are saved first; its photos stay in the library, shown as they were last seen, until it's connected again.")
+        .accessibilityLabel("Eject \(volume.name)")
     }
 }

@@ -113,11 +113,11 @@ struct GridView: View {
     private func groups(_ files: [URL]) -> [PhotoGroup] {
         // A smart collection is newest first, across folders: one run.
         if model.collection != nil, let first = files.first {
-            return [PhotoGroup(folder: first.deletingLastPathComponent(), title: nil, photos: files)]
+            return [PhotoGroup(folder: first.photoFolder, title: nil, photos: files)]
         }
         var result: [(folder: URL, photos: [URL])] = []
         for url in files {
-            let folder = url.deletingLastPathComponent()
+            let folder = url.photoFolder
             if result.last?.folder == folder { result[result.count - 1].photos.append(url) }
             else { result.append((folder, [url])) }
         }

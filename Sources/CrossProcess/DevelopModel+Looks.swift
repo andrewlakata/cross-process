@@ -8,15 +8,48 @@ import Foundation
 extension DevelopModel {
     func loadLookLibrary() {
         Task.detached(priority: .utility) {
+            let signature = LookLibrary.standard.signature()
             let looks = LookLibrary.standard.looks()
-            await MainActor.run { self.setLookLibrary(looks) }
+            await MainActor.run { self.setLookLibrary(looks, signature: signature) }
         }
     }
 
-    private func setLookLibrary(_ looks: [Look]) {
+    /// Back in the app: looks added, removed, renamed or edited in Finder
+    /// meanwhile show in the menu. Reads the looks again only if the
+    /// folder changed.
+    func refreshLookLibrary() {
+        let known = lookLibrarySignature
+        Task.detached(priority: .utility) {
+            let signature = LookLibrary.standard.signature()
+            guard signature != known else { return }
+            let looks = LookLibrary.standard.looks()
+            await MainActor.run {
+                Self.log("looks changed in Finder: now \(looks.count)")
+                self.setLookLibrary(looks, signature: signature)
+            }
+        }
+    }
+
+    private func setLookLibrary(_ looks: [Look], signature: String? = nil) {
+        // Looks no longer in the folder (removed in Finder) go as Remove
+        // does: photos showing one keep it for now; once the app is
+        // reopened they show without it, as with any missing look.
+        let kept = Set(looks.compactMap { $0.folder?.path })
+        for old in lookLibrary {
+            if let path = old.folder?.path, !kept.contains(path) { lookCache[path] = nil }
+        }
         lookLibrary = looks
+        if let signature { lookLibrarySignature = signature }
         // Photos whose edits name a saved look find it here.
         for look in looks { if let path = look.folder?.path { lookCache[path] = look } }
+    }
+
+    /// Opens the folder the saved looks are kept in, to rename, remove or
+    /// add looks in Finder; the app follows when you come back to it.
+    func showLooksInFinder() {
+        let folder = LookLibrary.standard.folder
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        NSWorkspace.shared.open(folder)
     }
 
     /// Asks for converted look folders, or a folder of them (a pack), and
@@ -40,9 +73,10 @@ extension DevelopModel {
                 do { added.append(try LookLibrary.standard.add(from: folder)) }
                 catch { failed.append("\(folder.lastPathComponent): \(error)") }
             }
+            let signature = LookLibrary.standard.signature()
             let looks = LookLibrary.standard.looks()
             await MainActor.run {
-                self.setLookLibrary(looks)
+                self.setLookLibrary(looks, signature: signature)
                 if added.count == 1 { self.use(added[0]) }
                 self.end("add-looks")
                 if added.count > 1 { self.notify("Added \(added.count) looks", for: 4) }

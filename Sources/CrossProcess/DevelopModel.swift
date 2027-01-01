@@ -245,6 +245,13 @@ final class DevelopModel {
     /// Photos in the open collection that are on a volume that isn't connected.
     var unavailablePhotos: [String: Unavailable] = [:]
     var folderCheckCancel: CancelFlag?
+    /// Sidebar folders on a drive or network volume that can be ejected,
+    /// by `FolderIndex.key` (DevelopModel+Eject).
+    var ejectableVolumes: [String: EjectableVolume] = [:]
+    /// Volumes being ejected from the sidebar now, by path.
+    var ejecting: Set<String> = []
+    /// Hears of unmounts in time to save first (DevelopModel+Eject).
+    @ObservationIgnored var unmountWatcher: UnmountWatcher?
     /// Watches the sidebar's folders for changes made on this Mac.
     @ObservationIgnored var folderWatcher: FolderWatcher?
     @ObservationIgnored var pendingFolderChanges: [String] = []
@@ -546,6 +553,8 @@ final class DevelopModel {
     @ObservationIgnored var photoCameras: [URL: (make: String, model: String)] = [:]
     /// Looks saved in the app, by name.
     var lookLibrary: [Look] = []
+    /// The Looks folder as last read (`LookLibrary.signature`).
+    @ObservationIgnored var lookLibrarySignature: String?
     /// Writing an export now, and how the last one went.
     var exporting = false
     var exportNotice: String?
@@ -842,7 +851,7 @@ final class DevelopModel {
         let index = folderIndex
         Task.detached(priority: .userInitiated) {
             let known = Set(chosen.map(\.path))
-            let folders = Set(chosen.map { $0.deletingLastPathComponent() })
+            let folders = Set(chosen.map(\.photoFolder))
             let indexed = folders.flatMap { index.photos(in: $0, recursive: false) ?? [] }
                 .filter { known.contains($0.url.path) }
             var found = Self.contents(indexed, keeping: chosen)
@@ -1131,11 +1140,14 @@ final class DevelopModel {
         // Anything waiting to save is written under the old setting first.
         if let selection { saveEdits(for: selection) }
         rawDefaultLook = new
+        // Photos on the default follow it, and so do photos whose own look
+        // is missing, which show the default in its place.
         func follows(_ url: URL) -> Bool {
-            !ImageDecoder.isImage(url) && (savedEdits[url] == nil || lookFollowsDefault.contains(url))
+            !ImageDecoder.isImage(url)
+                && (savedEdits[url] == nil || lookFollowsDefault.contains(url) || edits[url]?.missingLook != nil)
         }
         func moved(_ e: PhotoEdits?) -> PhotoEdits? {
-            guard var e, e.look == old, e.missingLook == nil else { return e }
+            guard var e, e.look == old else { return e }
             e.look = new
             return e
         }
@@ -1145,7 +1157,8 @@ final class DevelopModel {
             savedEdits[url] = moved(savedEdits[url])
             refreshThumbnailIfShown(url)
         }
-        guard let url = selection, follows(url), look == old, missingLook == nil else { return }
+        guard let url = selection, !ImageDecoder.isImage(url),
+              savedEdits[url] == nil || lookFollowsDefault.contains(url) || missingLook != nil, look == old else { return }
         edits[url] = moved(edits[url])
         savedEdits[url] = moved(savedEdits[url])
         restoredBaseline = moved(restoredBaseline)
@@ -1482,7 +1495,16 @@ final class DevelopModel {
            !session.isCurrent(renderer.beforeScene, settings: PreviewRenderer.beforeSettings, factor: factor) {
             jobs.append((.before, PreviewRenderer.beforeSettings))
         }
-        guard !jobs.isEmpty else { return }
+        guard !jobs.isEmpty else {
+            // Back on a photo whose session was kept ready and whose scene
+            // never left the screen: nothing to build, but it has opened.
+            if isLoadingPhoto, let scene = renderer.scene {
+                sceneShown(scene)
+                updateStatus()
+                readNeighbours()
+            }
+            return
+        }
         if building { pendingBuild = true; return }
         building = true
         Task.detached(priority: .userInitiated) {
@@ -1493,6 +1515,17 @@ final class DevelopModel {
             let elapsed = ContinuousClock.now - start
             await MainActor.run { self.finishBuild(results, session: session, elapsed: elapsed) }
         }
+    }
+
+    /// The open photo's scene is on screen: the stand-in and spinner go.
+    private func sceneShown(_ scene: SceneImage) {
+        renderer?.standIn = nil
+        showingStandIn = false
+        let turned = scene.orientation.isSideways
+        let size = SIMD2(Double(turned ? scene.height : scene.width), Double(turned ? scene.width : scene.height))
+        if scenePhotoSize != size { scenePhotoSize = size }
+        hasImage = true
+        isLoadingPhoto = false
     }
 
     private func finishBuild(_ results: [(Side, Result<SceneImage, Error>)], session built: DevelopSession,
@@ -1507,13 +1540,7 @@ final class DevelopModel {
             switch result {
             case .success(let scene):
                 if side == .edited { renderer?.scene = scene } else { renderer?.beforeScene = scene }
-                renderer?.standIn = nil
-                showingStandIn = false
-                let turned = scene.orientation.isSideways
-                let size = SIMD2(Double(turned ? scene.height : scene.width), Double(turned ? scene.width : scene.height))
-                if scenePhotoSize != size { scenePhotoSize = size }
-                hasImage = true
-                isLoadingPhoto = false
+                sceneShown(scene)
                 let ms = Double(elapsed.components.attoseconds) / 1e15 + Double(elapsed.components.seconds) * 1000
                 sceneText = String(format: "%d × %d preview (1/%d) · scene %.0f ms",
                                    scene.width, scene.height, scene.factor, ms)
@@ -1541,6 +1568,14 @@ final class DevelopModel {
         return [i + 1, i - 1].filter(order.indices.contains).map { order[$0] }
     }
 
+    /// A volume is going: photos from it are no longer read ahead or kept
+    /// ready. A read already under way finishes; its result is dropped.
+    func stopReadingAhead(where isOnVolume: (URL) -> Bool) {
+        if let reading, isOnVolume(reading.url) { readAhead?.cancel() }
+        if ready.keys.contains(where: isOnVolume) { readAhead?.cancel() }
+        ready = ready.filter { !isOnVolume($0.key) }
+    }
+
     /// The open photo, as it is on the GPU, joins the ones kept ready.
     private func keepCurrentSessionReady() {
         if let session, let sessionURL, sessionURL != selection {
@@ -1563,7 +1598,8 @@ final class DevelopModel {
         let longEdge = previewLongEdge
         readAhead = Task { [weak self] in
             for (url, settings) in jobs {
-                guard let self, self.neighbours.contains(url), self.ready[url] == nil, url != self.selection else { continue }
+                guard !Task.isCancelled, let self, self.neighbours.contains(url), self.ready[url] == nil,
+                      url != self.selection else { continue }
                 let start = ContinuousClock.now
                 let task = Task.detached(priority: .utility) { () -> DevelopSession? in
                     guard let session = try? Self.openSession(url, pipeline: pipeline) else { return nil }
@@ -1576,7 +1612,7 @@ final class DevelopModel {
                 self.reading = nil
                 guard let read else { continue }
                 // Still a neighbour, and not opened meanwhile (that read its own).
-                if self.neighbours.contains(url), url != self.selection {
+                if !Task.isCancelled, self.neighbours.contains(url), url != self.selection {
                     self.ready[url] = read
                     Self.log("read ahead: \(url.lastPathComponent) in \(start.duration(to: .now))")
                 }

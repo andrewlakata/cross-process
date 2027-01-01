@@ -32,6 +32,29 @@ public struct LookLibrary: Sendable {
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
+    /// What's in the folder, cheaply: each look folder's name and the
+    /// modification dates of it and its files. It changes when a look is
+    /// added, removed, renamed or edited in Finder, so the app re-reads
+    /// the looks only then.
+    public func signature() -> String {
+        let fm = FileManager.default
+        let keys: [URLResourceKey] = [.isDirectoryKey, .contentModificationDateKey]
+        func stamp(_ url: URL) -> String {
+            let date = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+            return "\(url.lastPathComponent)@\(date?.timeIntervalSinceReferenceDate ?? 0)"
+        }
+        let folders = ((try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys,
+                                                    options: [.skipsHiddenFiles])) ?? [])
+            .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        return folders.map { look in
+            let files = ((try? fm.contentsOfDirectory(at: look, includingPropertiesForKeys: keys,
+                                                      options: [.skipsHiddenFiles])) ?? [])
+                .sorted { $0.lastPathComponent < $1.lastPathComponent }
+            return ([stamp(look)] + files.map(stamp)).joined(separator: ",")
+        }.joined(separator: "\n")
+    }
+
     /// The look folders in a folder someone picked: the folder itself if
     /// it holds a look, or else the look folders directly inside it (a
     /// converted pack).

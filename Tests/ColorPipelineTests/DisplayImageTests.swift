@@ -150,6 +150,28 @@ import UniformTypeIdentifiers
         #expect(session.isDisplayImage)
     }
 
+    /// A panorama wider than Metal's largest texture is scaled down to fit
+    /// as it's decoded, so it opens instead of stopping the app.
+    @Test func anImageWiderThanTheGPUAllowsIsScaledDown() throws {
+        let url = try Self.writeJPEG(width: 20000, height: 40)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let image = try ImageDecoder.decode(url)
+        #expect(image.width == ImageDecoder.maxEdge)
+        #expect(image.height == 33 || image.height == 32)
+        let session = try DevelopSession(pipeline: pipeline, image: image)
+        let scene = try session.scene(settings: DevelopSettings(), factor: 1)
+        #expect(scene.width == ImageDecoder.maxEdge)
+    }
+
+    /// One that gets past decoding too big is refused with an error.
+    @Test func anImageTooBigForTheGPUIsRefused() throws {
+        let context = CGContext(data: nil, width: ImageDecoder.maxEdge + 1, height: 1, bitsPerComponent: 8,
+                                bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+        let image = try #require(ImageDecoder.image(from: context.makeImage()!))
+        #expect(throws: (any Error).self) { try DevelopSession(pipeline: pipeline, image: image) }
+    }
+
     /// While the next photo opens, the loupe still shows the last one; Auto
     /// and the picker tell them apart by which session built the scene.
     @Test func aSessionKnowsItsOwnScenes() throws {

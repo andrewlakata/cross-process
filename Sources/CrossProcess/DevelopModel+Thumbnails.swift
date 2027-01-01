@@ -179,7 +179,10 @@ extension PhotoEdits {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
         guard let json = try? encoder.encode(sidecarSettings) else { return nil }
-        return "edit|\(ColorPipeline.version)|" + String(decoding: json, as: UTF8.self)
+        var variant = "edit|\(ColorPipeline.version)|" + String(decoding: json, as: UTF8.self)
+        // The sidecar names a missing look; what's drawn is the look standing in.
+        if missingLook != nil { variant += "|showing:" + (look?.folder?.path ?? "none") }
+        return variant
     }
 }
 

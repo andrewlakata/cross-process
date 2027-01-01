@@ -37,6 +37,44 @@ import Testing
         #expect(library.looks().map(\.name) == ["Film: Warm/Soft"])
     }
 
+    /// The app re-reads the looks when this changes: whatever is done to
+    /// them in Finder, and only then.
+    @Test func theSignatureFollowsChangesMadeInFinder() throws {
+        let root = try scratch()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let library = LookLibrary(folder: root.appendingPathComponent("Looks"))
+        let fm = FileManager.default
+        try library.add(from: try makeLook(named: "Warm", in: root))
+        try library.add(from: try makeLook(named: "Cool", in: root))
+        var last = library.signature()
+        #expect(library.signature() == last)   // nothing done, nothing to read
+
+        func changed(_ what: String) -> Bool {
+            let now = library.signature()
+            defer { last = now }
+            return now != last
+        }
+        // Added in Finder: a look folder copied in.
+        try fm.copyItem(at: try makeLook(named: "Fade", in: root), to: library.folder.appendingPathComponent("Fade"))
+        #expect(changed("added"))
+        #expect(library.looks().map(\.name) == ["Cool", "Fade", "Warm"])
+        // Renamed in Finder.
+        try fm.moveItem(at: library.folder.appendingPathComponent("Fade"), to: library.folder.appendingPathComponent("Faded"))
+        #expect(changed("renamed"))
+        // Its preset edited in Finder (a new name), a second on.
+        let preset = library.folder.appendingPathComponent("Faded/preset.json")
+        try JSONSerialization.data(withJSONObject: ["name": "Faded", "look": ["rgbTable": ["file": "rgb-table.cube"]]])
+            .write(to: preset)
+        try fm.setAttributes([.modificationDate: Date().addingTimeInterval(1)], ofItemAtPath: preset.path)
+        #expect(changed("edited"))
+        #expect(library.looks().map(\.name) == ["Cool", "Faded", "Warm"])
+        // Removed in Finder.
+        try fm.removeItem(at: library.folder.appendingPathComponent("Warm"))
+        #expect(changed("removed"))
+        #expect(library.looks().map(\.name) == ["Cool", "Faded"])
+        #expect(!changed("nothing"))
+    }
+
     @Test func addingALookOfTheSameNameReplacesIt() throws {
         let root = try scratch()
         defer { try? FileManager.default.removeItem(at: root) }

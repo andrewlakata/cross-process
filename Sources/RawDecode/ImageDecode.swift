@@ -21,6 +21,11 @@ public enum ImageDecoder {
     /// The whole image, turned upright by its EXIF orientation (so it needs
     /// no orientation of its own), in linear Rec. 2020. Its own color space
     /// (sRGB, Display P3, Adobe RGB…) is converted; none means sRGB.
+    /// The longest side a decoded image keeps: the largest texture Metal
+    /// allows. A bigger one (a stitched panorama) is scaled down to it;
+    /// asked for more, Metal stops the app.
+    public static let maxEdge = 16384
+
     public static func decode(_ url: URL) throws -> DisplayImage {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
@@ -31,7 +36,7 @@ public enum ImageDecoder {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: max(w, h),
+            kCGImageSourceThumbnailMaxPixelSize: min(max(w, h), maxEdge),
             kCGImageSourceShouldCacheImmediately: true,
         ]
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
