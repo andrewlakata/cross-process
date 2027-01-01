@@ -3,14 +3,14 @@
   <channel>
     <title>Cross Process</title>
     <item>
-      <title>Version 0.1.4</title>
-      <pubDate>Thu, 31 Dec 2026 21:09:22 +0000</pubDate>
-      <sparkle:version>5</sparkle:version>
-      <sparkle:shortVersionString>0.1.4</sparkle:shortVersionString>
+      <title>Version 0.1.5</title>
+      <pubDate>Fri, 01 Jan 2027 02:30:06 +0000</pubDate>
+      <sparkle:version>6</sparkle:version>
+      <sparkle:shortVersionString>0.1.5</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/andrewlakata/cross-process/releases/tag/v0.1.4</link>
-      <description><![CDATA[<ul><li>Shift and an arrow key extends the selection in the grid, as in Finder.</li><li>Space in the loupe switches between fit and 100%.</li><li>⇧⌫ moves photos to the Trash without asking. It still asks before deleting for good on a drive with no Trash, such as a network drive.</li><li>On macOS 14 and 15, the edit panel is more compact and the main buttons are easier to read.</li><li>The sidebar no longer shows its own Add Folder prompt; the Getting Started screen has it.</li></ul>]]></description>
-      <enclosure url="https://github.com/andrewlakata/cross-process/releases/download/v0.1.4/CrossProcess.dmg" sparkle:edSignature="+JX4rL3TW5pEvQTpmAJ1+tjiNPa6It57aqJWYHzIJ+WzgVrJBfvdG4zcAnRabY/9wME4r1kI6UdbFlre0bajCA==" length="6023143" type="application/octet-stream"/>
+      <link>https://github.com/andrewlakata/cross-process/releases/tag/v0.1.5</link>
+      <description><![CDATA[<ul><li>Rotate photos 90° left or right: use the new buttons in the crop panel, or ⌘L and ⌘R in the grid and loupe. Every selected photo turns, and its crop turns with it.</li><li>The Standard look has a little more contrast and saturation.</li><li>The Color Film look has more contrast, cooler greens in foliage, and less yellow in its light tones.</li><li>Photos that use Standard or Color Film update to the new looks, and their thumbnails refresh once.</li></ul>]]></description>
+      <enclosure url="https://github.com/andrewlakata/cross-process/releases/download/v0.1.5/CrossProcess.dmg" sparkle:edSignature="r3SRPtrPavnoRx/d+gFQRzlUbN5G2IU+K5tFg1Fb79lWexSaCF0b1xiEuYOKdfN2zjuVJxcxWya7RXy5YE2gBw==" length="6033080" type="application/octet-stream"/>
     </item>
   </channel>
 </rss>
