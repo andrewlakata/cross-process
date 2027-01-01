@@ -149,9 +149,10 @@ extension DevelopModel {
         return nil
     }
 
-    /// Photos split where their folder changes, as the grid shows them.
+    /// Photos split where their folder changes, as the grid shows them; a
+    /// collection is one run.
     func photoGroups(_ files: [URL]) -> [[URL]] {
-        if collection != nil { return files.isEmpty ? [] : [files] }
+        if isCollection { return files.isEmpty ? [] : [files] }
         var groups: [[URL]] = []
         var folder: URL?
         for url in files {

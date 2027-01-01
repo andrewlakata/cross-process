@@ -10,6 +10,10 @@ enum LibrarySource: Hashable {
 }
 
 extension DevelopModel {
+    /// A smart collection or one made by hand is open, not a folder: its
+    /// photos are shown in time order without folder headings.
+    var isCollection: Bool { collection != nil || album != nil }
+
     /// The open folder's or collection's name.
     var sourceTitle: String? {
         switch source {

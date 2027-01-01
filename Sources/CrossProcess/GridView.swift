@@ -111,8 +111,9 @@ struct GridView: View {
     /// Photos of each subfolder together, in listing order, under its path
     /// from the open folder.
     private func groups(_ files: [URL]) -> [PhotoGroup] {
-        // A smart collection is newest first, across folders: one run.
-        if model.collection != nil, let first = files.first {
+        // A collection, smart or made by hand, is one run in time order
+        // across folders, with no folder headings.
+        if model.isCollection, let first = files.first {
             return [PhotoGroup(folder: first.photoFolder, title: nil, photos: files)]
         }
         var result: [(folder: URL, photos: [URL])] = []
