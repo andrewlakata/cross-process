@@ -151,25 +151,44 @@ extension ColorPipeline {
     /// pushed far past white. The value is what the slider needs with
     /// these settings' other exposure (the baseline, or a camera profile's).
     public func autoExposure(_ scene: SceneImage, settings: DevelopSettings) throws -> Float? {
+        // What develop adds before the slider: a raw's baseline (or a camera
+        // profile's); nothing for a finished image, whose exposure is the
+        // slider alone (`applyDisplayReferred`).
         let baseline: Float
-        if let profile = settings.look?.cameraProfile, !scene.displayReferred {
+        if scene.displayReferred {
+            baseline = 0
+        } else if let profile = settings.look?.cameraProfile {
             baseline = Float(Self.profileBaselineEV + profile.baselineExposureOffset)
         } else {
             baseline = settings.baselineExposureEV
         }
         let row = scene.balance.cameraToWorking.transpose * ColorMath.rec2020ToXYZ.transpose.columns.1
         let weights = SIMD3<Float>(row)
-        var lum = try samples(of: scene).map { simd_dot($0, weights) }.filter { $0 > 1e-5 }
+        let all = try samples(of: scene)
+        var lum = all.map { simd_dot($0, weights) }.filter { $0 > 1e-5 }
         guard lum.count > 100 else { return nil }
         lum.sort()
         // The darkest and brightest 2% left out of the mean.
         let inner = lum[(lum.count / 50)..<(lum.count - lum.count / 50)]
         let mean = exp2(inner.reduce(0) { $0 + log2($1) } / Float(inner.count))
         var ev = log2(0.18 / mean)
-        // The 99.5th percentile no more than about 2.5 stops above white.
-        let bright = lum[min(lum.count - 1, lum.count * 995 / 1000)]
-        ev = min(ev, log2(5.6 / bright))
+        // The 99.5th percentile no more than about 2.5 stops above white: a
+        // raw's display transform rolls that off. A finished image has no
+        // room past white, where it just clips, so there no further than white.
+        let limit: Float
+        if scene.displayReferred {
+            // Each channel, as any one reaching white clips.
+            let peaks = all.map { $0.max() }.sorted()
+            limit = log2(1 / max(peaks[min(peaks.count - 1, peaks.count * 995 / 1000)], 1e-5))
+        } else {
+            let bright = lum[min(lum.count - 1, lum.count * 995 / 1000)]
+            limit = log2(5.6 / bright)
+        }
+        ev = min(ev, limit)
         ev -= baseline
-        return min(max((ev * 20).rounded() / 20, -5), 5)
+        // Twentieths of a stop; rounding never takes it past the limit.
+        var rounded = (ev * 20).rounded() / 20
+        if rounded + baseline > limit { rounded -= 0.05 }
+        return min(max(rounded, -5), 5)
     }
 }

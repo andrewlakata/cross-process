@@ -75,9 +75,12 @@ import Testing
         settings.baselineExposureEV = 0
         let ev = try #require(try pipeline.autoExposure(s, settings: settings))
         #expect(abs(ev - 2) < 0.15, "\(ev)")
+        // A raw's baseline isn't applied to a finished image (this is one),
+        // so it mustn't be taken off its Auto either: that left JPEGs a
+        // stop and a quarter dark.
         settings.baselineExposureEV = 0.5
         let withBaseline = try #require(try pipeline.autoExposure(s, settings: settings))
-        #expect(abs(withBaseline - 1.5) < 0.15, "the baseline counts: \(withBaseline)")
+        #expect(abs(withBaseline - 2) < 0.15, "a raw's baseline doesn't count: \(withBaseline)")
     }
 
     @Test func autoExposureHoldsBackBrightParts() throws {
