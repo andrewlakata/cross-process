@@ -15,7 +15,8 @@ public enum CameraRawXMP {
     public static let tiffNS = "http://ns.adobe.com/tiff/1.0/"
 
     /// What a crop needs: the visible image in the sensor's orientation and
-    /// the EXIF orientation that turns it upright (1, 3, 6 or 8).
+    /// the EXIF orientation that turns it upright (1, 3, 6 or 8), as the
+    /// camera recorded it.
     public struct Frame: Equatable, Sendable {
         public var width: Int
         public var height: Int
@@ -24,6 +25,14 @@ public enum CameraRawXMP {
             self.width = width
             self.height = height
             self.orientation = orientation
+        }
+
+        /// The same frame with `quarterTurns` more turns clockwise: the
+        /// orientation other editors show it in once turned in this app.
+        public func turned(by quarterTurns: Int) -> Frame {
+            let cycle = [1, 6, 3, 8]
+            guard let i = cycle.firstIndex(of: orientation) else { return self }
+            return Frame(width: width, height: height, orientation: cycle[(((i + quarterTurns) % 4) + 4) % 4])
         }
     }
 
@@ -59,8 +68,10 @@ public enum CameraRawXMP {
     static let whiteBalanceNames: Set<String> = ["Daylight", "Cloudy", "Shade", "Tungsten", "Fluorescent", "Flash"]
 
     /// The `crs:` properties for these settings (nil removes one), and the
-    /// `tiff:` ones a crop needs.
+    /// `tiff:` ones a crop or a rotation needs. `frame` is as the camera
+    /// recorded it; the settings' rotation turns it.
     public static func properties(_ s: EditSettings, frame: Frame?) -> (crs: [String: Value?], tiff: [String: Value?]) {
+        let frame = frame?.turned(by: s.rotation ?? 0)
         var crs: [String: Value?] = Dictionary(uniqueKeysWithValues: owned.map { ($0, nil) })
         var tiff: [String: Value?] = ["ImageWidth": nil, "ImageLength": nil, "Orientation": nil]
         func put(_ name: String, _ text: String) { crs[name] = .text(text) }
@@ -171,6 +182,8 @@ public enum CameraRawXMP {
             tiff["Orientation"] = .text("\(frame.orientation)")
         } else {
             put("HasCrop", "False")
+            // Turned in this app: other editors show it turned as well.
+            if let frame, (s.rotation ?? 0) % 4 != 0 { tiff["Orientation"] = .text("\(frame.orientation)") }
         }
         return (crs, tiff)
     }

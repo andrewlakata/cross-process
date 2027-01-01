@@ -32,6 +32,9 @@ public struct EditSettings: Codable, Sendable, Equatable {
     public var saturation: Double?
     public var vibrance: Double?
     public var crop: Crop?
+    /// Quarter turns clockwise, 1...3, on top of the camera's orientation;
+    /// nil for none. The crop is on the photo as turned.
+    public var rotation: Int?
     /// Rebuild clipped highlights; nil means on.
     public var highlightRecovery: Bool?
     /// A creative look, found on this Mac by its folder; `.none` means none,
@@ -111,6 +114,7 @@ public struct EditSettings: Codable, Sendable, Equatable {
         merged.sharpening = other.sharpening ?? sharpening
         merged.noiseReduction = other.noiseReduction ?? noiseReduction
         merged.lensCorrection = other.lensCorrection ?? lensCorrection
+        merged.rotation = other.rotation ?? rotation
         return merged
     }
 }

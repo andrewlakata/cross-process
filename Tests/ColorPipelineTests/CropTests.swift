@@ -153,4 +153,51 @@ struct TurnedPhotoCropTests {
         #expect(abs(top.y - 0.084) < 0.01, "top \(top)")
         #expect(abs(bottom.y - 0.972) < 0.01, "bottom \(bottom)")
     }
+
+    // MARK: Quarter turns
+
+    @Test func aQuarterTurnKeepsFramingTheSamePartOfThePhoto() {
+        // The top left of a landscape photo is the top right once it is
+        // turned clockwise, and the bottom left once turned the other way.
+        let crop = CropGeometry(center: SIMD2(0.25, 0.25), size: SIMD2(0.4, 0.3), angle: 5)
+        let right = crop.quarterTurned(clockwise: true)
+        #expect(right.center == SIMD2(0.75, 0.25))
+        #expect(right.size == SIMD2(0.3, 0.4))
+        #expect(right.angle == 5)
+        let left = crop.quarterTurned(clockwise: false)
+        #expect(left.center == SIMD2(0.25, 0.75))
+        // The same pixels: its size on the turned photo is its size turned.
+        let photo = SIMD2<Double>(6000, 4000), turnedPhoto = SIMD2(photo.y, photo.x)
+        let before = crop.pixelSize(image: photo), after = right.pixelSize(image: turnedPhoto)
+        #expect(abs(after.x - before.y) < 1e-9 && abs(after.y - before.x) < 1e-9)
+    }
+
+    @Test func turnsUndoEachOther() {
+        let crop = CropGeometry(center: SIMD2(0.3, 0.6), size: SIMD2(0.5, 0.2), angle: -3)
+        #expect(crop.quarterTurned(clockwise: true).quarterTurned(clockwise: false) == crop)
+        var g = crop
+        for _ in 0..<4 { g = g.quarterTurned(clockwise: true) }
+        #expect(simd_length(g.center - crop.center) < 1e-12 && g.size == crop.size)
+    }
+
+    @Test func aRotationTurnsTheRenderedImage() {
+        // A 2 × 1 image, red then blue, from a camera that held it level.
+        let pixels: [UInt16] = [65535, 0, 0, 0, 0, 65535]
+        let scene = RawOrientation.up
+        let right = RenderedImage(width: 2, height: 1, pixels: pixels, orientation: scene.turned(by: 1)).upright()
+        #expect(right.width == 1 && right.height == 2)
+        #expect(Array(right.pixels[0..<3]) == [65535, 0, 0], "red at the top once turned right")
+        let left = RenderedImage(width: 2, height: 1, pixels: pixels, orientation: scene.turned(by: -1)).upright()
+        #expect(Array(left.pixels[0..<3]) == [0, 0, 65535], "blue at the top once turned left")
+    }
+
+    @Test func turningAddsToTheCamerasOrientation() {
+        #expect(RawOrientation.rotatedRight.turned(by: 1) == .upsideDown)
+        #expect(RawOrientation.rotatedLeft.turned(by: 1) == .up)
+        #expect(RawOrientation.up.turned(by: -1) == .rotatedLeft)
+        #expect(RawOrientation.upsideDown.turned(by: 6) == .up)
+        for o in [RawOrientation.up, .rotatedRight, .upsideDown, .rotatedLeft] {
+            #expect(RawOrientation(quarterTurns: o.quarterTurns) == o)
+        }
+    }
 }

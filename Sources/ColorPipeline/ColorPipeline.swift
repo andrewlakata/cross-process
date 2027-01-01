@@ -31,6 +31,10 @@ public struct DevelopSettings: Equatable, Sendable {
     /// part of the scene: the view draws it, and renders read back whole
     /// are cut with `RenderedImage.cropped`.
     public var crop: CropGeometry?
+    /// Quarter turns clockwise, 0...3, on top of the camera's orientation:
+    /// the render comes out turned by both. The crop is on the photo as
+    /// turned.
+    public var rotation = 0
     /// Selective color and the tone curve, last of all.
     public var colorMixer = ColorMixer()
     public var toneCurve = ToneCurve()
@@ -471,7 +475,7 @@ public final class ColorPipeline: @unchecked Sendable {
         let pointer = outBuffer.contents().bindMemory(to: UInt16.self, capacity: count * 3)
         return RenderedImage(width: w, height: h,
                              pixels: Array(UnsafeBufferPointer(start: pointer, count: count * 3)),
-                             orientation: scene.orientation)
+                             orientation: scene.orientation.turned(by: settings.rotation))
     }
 
     /// Encodes the develop view into a float16 drawable texture (which needs

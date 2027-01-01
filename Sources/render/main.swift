@@ -24,6 +24,8 @@ let usage = """
       --grain-bias <n>     how much grain fades toward black and white, 0...100 (default 100)
       --crop <w:h>         the largest centered crop of this shape, e.g. 4:5 or 65:24
       --straighten <deg>   turn the photo clockwise, -45...45, cropping to stay on it
+      --rotate <n>         quarter turns clockwise on top of the camera's orientation
+                           (negative for counterclockwise)
       --curve "<x,y ...>"  a tone curve on all channels (also --curve-red, -green, -blue)
       --mix <band:h,s,l>   selective color for one band (red, orange, yellow, green,
                            aqua, blue, purple, magenta), each -100...100
@@ -209,6 +211,10 @@ while !args.isEmpty {
         }
     case "--vignette-amount": settings.lens.vignetteAmount = Double(floatValue(arg))
     case "--bw": settings.blackAndWhite = true
+    case "--rotate":
+        guard let text = args.first, let turns = Int(text) else { fail("--rotate: give quarter turns\n\n\(usage)") }
+        args.removeFirst()
+        settings.rotation = ((turns % 4) + 4) % 4
     case "--straighten":
         guard let text = args.first, let degrees = Double(text), abs(degrees) <= 45 else {
             fail("--straighten: give degrees, -45...45\n\n\(usage)")

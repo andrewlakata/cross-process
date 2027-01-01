@@ -260,4 +260,30 @@ import Testing
         #expect(EditSettings().merging(s).sharpening == s.sharpening)
         #expect(s.merging(EditSettings()).sharpening == s.sharpening)
     }
+
+    @Test func aRotationTurnsTheOrientationOtherEditorsShow() {
+        let frame = CameraRawXMP.Frame(width: 6000, height: 4000, orientation: 1)
+        var s = EditSettings()
+        #expect(CameraRawXMP.properties(s, frame: frame).tiff["Orientation"]! == nil)
+        s.rotation = 1
+        #expect(text(CameraRawXMP.properties(s, frame: frame).tiff["Orientation"]) == "6")
+        s.rotation = 3
+        #expect(text(CameraRawXMP.properties(s, frame: frame).tiff["Orientation"]) == "8")
+        // Shot upright (6) and turned back left: level again.
+        let upright = CameraRawXMP.Frame(width: 6000, height: 4000, orientation: 6)
+        #expect(text(CameraRawXMP.properties(s, frame: upright).tiff["Orientation"]) == "1")
+    }
+
+    @Test func aCropOnATurnedPhotoLandsOnTheSensor() {
+        // Turned right, the top half of the photo is the sensor's left half.
+        var s = EditSettings()
+        s.rotation = 1
+        s.crop = Crop(x: 0, y: 0, width: 1, height: 0.5)
+        let (crs, tiff) = CameraRawXMP.properties(s, frame: CameraRawXMP.Frame(width: 6000, height: 4000, orientation: 1))
+        #expect(text(tiff["Orientation"]) == "6")
+        #expect(abs(Double(text(crs["CropLeft"]) ?? "") ?? 9 - 0) < 1e-6)
+        #expect(abs((Double(text(crs["CropRight"]) ?? "") ?? 9) - 0.5) < 1e-6)
+        #expect(abs((Double(text(crs["CropTop"]) ?? "") ?? 9) - 0) < 1e-6)
+        #expect(abs((Double(text(crs["CropBottom"]) ?? "") ?? 9) - 1) < 1e-6)
+    }
 }

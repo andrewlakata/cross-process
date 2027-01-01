@@ -1,3 +1,4 @@
+import AppKit
 import ColorPipeline
 import Foundation
 
@@ -93,6 +94,26 @@ extension DevelopModel {
             crop = nil
             cropAspect = .original
             cropPortrait = nil
+        }
+    }
+
+    /// Turns every selected photo a quarter, clockwise or not, crop and
+    /// all: from the crop panel, the grid or the loupe. One undo step.
+    func rotateSelected(clockwise: Bool) {
+        let urls = selectedPhotos
+        guard !urls.isEmpty else { return NSSound.beep() }
+        undoable(clockwise ? "Rotate Right" : "Rotate Left", photos: urls) {
+            for url in urls {
+                var e = editsOf(url)
+                e.rotate(clockwise: clockwise)
+                if url == selection {
+                    putOnOpenPhoto(e)
+                } else {
+                    edits[url] = e
+                    saveEdits(for: url)
+                    refreshThumbnailIfShown(url)
+                }
+            }
         }
     }
 

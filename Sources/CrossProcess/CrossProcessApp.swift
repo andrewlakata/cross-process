@@ -127,6 +127,15 @@ struct CrossProcessApp: App {
                     .keyboardShortcut("'", modifiers: .command)
                     .disabled(model.showingImport || model.selection == nil)
                 Divider()
+                // In the grid, the loupe and the crop panel alike: every selected photo.
+                Group {
+                    Button("Rotate Left") { model.rotateSelected(clockwise: false) }
+                        .keyboardShortcut("l", modifiers: .command)
+                    Button("Rotate Right") { model.rotateSelected(clockwise: true) }
+                        .keyboardShortcut("r", modifiers: .command)
+                }
+                .disabled(model.showingImport || model.selection == nil)
+                Divider()
                 // Also ⌘C and ⌘V, when no text field has the keyboard.
                 Button("Copy Edits") { model.copyEdits() }
                     .disabled(model.selection == nil)
@@ -661,6 +670,32 @@ private struct CropOrientationButtons: View {
     }
 }
 
+/// A quarter turn left or right, crop and all; ⌘L and ⌘R do the same.
+private struct RotateButtons: View {
+    let model: DevelopModel
+
+    var body: some View {
+        HStack(spacing: 2) {
+            button("rotate.left", clockwise: false, help: "Rotate 90° left (⌘L)")
+            button("rotate.right", clockwise: true, help: "Rotate 90° right (⌘R)")
+        }
+    }
+
+    private func button(_ symbol: String, clockwise: Bool, help: String) -> some View {
+        Button {
+            model.rotateSelected(clockwise: clockwise)
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Color.primary)
+                .frame(width: 30, height: 20)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
+    }
+}
+
 /// Pick and reject, as toggles.
 struct FlagButtons: View {
     let flag: PhotoRating.Flag
@@ -1027,7 +1062,10 @@ struct DevelopPanel: View {
                     CropOrientationButtons(model: model)
                 }
             }
-            folding("Straighten", edited: model.cropAngle != 0) {
+            folding("Rotate & Straighten", edited: model.cropAngle != 0 || model.rotation != 0) {
+                LabeledContent("Rotate") {
+                    RotateButtons(model: model)
+                }
                 slider("Angle", value: $model.cropAngle, in: DevelopModel.straightenRange, step: 0.1,
                        format: "%+.1f°", unchanged: model.cropAngle == 0, reset: { model.cropAngle = 0 })
                     .help("Turns the photo; the crop shrinks to stay on it")

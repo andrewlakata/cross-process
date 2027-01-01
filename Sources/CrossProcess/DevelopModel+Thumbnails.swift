@@ -20,6 +20,7 @@ extension PhotoEdits {
         settings.grainSize = Float(grainSize)
         settings.grainSeed = Grain.seed(forName: url?.lastPathComponent ?? "")
         settings.crop = crop
+        settings.rotation = rotation
         settings.colorMixer = colorMixer
         settings.toneCurve = toneCurve
         settings.blackAndWhite = blackAndWhite

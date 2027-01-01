@@ -129,7 +129,7 @@ final class PreviewRenderer: NSObject, MTKViewDelegate {
         guard let scene = scene ?? beforeScene, let view else { return nil }
         let size = view.drawableSize
         let W = Double(size.width) / (mode == .sideBySide ? 2 : 1), H = Double(size.height)
-        let turned = scene.orientation == .rotatedLeft || scene.orientation == .rotatedRight
+        let turned = scene.orientation.turned(by: settings.rotation).isSideways
         let fw = Double(scene.width * scene.factor), fh = Double(scene.height * scene.factor)
         let full = SIMD2(turned ? fh : fw, turned ? fw : fh)
         let drawn = (displayCrop(photo: full) ?? .whole).pixelSize(image: full)
@@ -231,12 +231,14 @@ final class PreviewRenderer: NSObject, MTKViewDelegate {
                 var clamped: SIMD2<Double>?
                 var drawn: [(scene: SceneImage, placement: ViewPlacement)] = []
                 for (scene, paneSettings, region) in panes {
-                    // Both sides of a compare are framed alike, by the edited crop.
-                    let turned = scene.orientation == .rotatedLeft || scene.orientation == .rotatedRight
+                    // Both sides of a compare are framed alike, by the edited
+                    // crop and rotation.
+                    let orientation = scene.orientation.turned(by: settings.rotation)
+                    let turned = orientation.isSideways
                     let photo = SIMD2(Double(turned ? scene.height : scene.width),
                                       Double(turned ? scene.width : scene.height))
                     let placement = ViewPlacement(sceneWidth: scene.width, sceneHeight: scene.height,
-                                                  orientation: scene.orientation, region: region,
+                                                  orientation: orientation, region: region,
                                                   margin: margin, bottomMargin: bottom, background: background,
                                                   scale: isStandIn ? nil : zoom.map { $0 * Double(scene.factor) },
                                                   center: center, crop: isStandIn ? nil : displayCrop(photo: photo))

@@ -17,6 +17,35 @@ public enum RawOrientation: Int, Sendable {
         case .rotatedRight: 6
         }
     }
+
+    /// Quarter turns clockwise that show the image upright.
+    public var quarterTurns: Int {
+        switch self {
+        case .up: 0
+        case .rotatedRight: 1
+        case .upsideDown: 2
+        case .rotatedLeft: 3
+        }
+    }
+
+    public init(quarterTurns: Int) {
+        switch ((quarterTurns % 4) + 4) % 4 {
+        case 1: self = .rotatedRight
+        case 2: self = .upsideDown
+        case 3: self = .rotatedLeft
+        default: self = .up
+        }
+    }
+
+    /// This orientation with `quarterTurns` more clockwise turns (negative
+    /// for counterclockwise): the camera's orientation and a rotation chosen
+    /// in the app, together.
+    public func turned(by quarterTurns: Int) -> RawOrientation {
+        RawOrientation(quarterTurns: self.quarterTurns + quarterTurns)
+    }
+
+    /// Whether width and height trade places.
+    public var isSideways: Bool { self == .rotatedLeft || self == .rotatedRight }
 }
 
 /// Undemosaiced sensor data, Bayer or X-Trans, and the calibration needed

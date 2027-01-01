@@ -61,18 +61,28 @@ struct PhotoEdits: Equatable {
     var cropAspect = CropAspect.original
     /// The ratio's vertical form; nil follows the photo.
     var cropPortrait: Bool?
+    /// Quarter turns clockwise, 0...3, on top of the camera's orientation.
+    var rotation = 0
 
-    /// These edits with no crop or straightening.
+    /// These edits with no crop, straightening or rotation.
     var withoutCrop: PhotoEdits {
         var e = self
-        e.setFraming((nil, .original, nil))
+        e.setFraming((nil, .original, nil, 0))
         return e
     }
 
     /// The same photo framing, kept when edits are pasted or synced.
-    var framing: (CropGeometry?, CropAspect, Bool?) { (crop, cropAspect, cropPortrait) }
-    mutating func setFraming(_ f: (CropGeometry?, CropAspect, Bool?)) {
-        (crop, cropAspect, cropPortrait) = f
+    var framing: (CropGeometry?, CropAspect, Bool?, Int) { (crop, cropAspect, cropPortrait, rotation) }
+    mutating func setFraming(_ f: (CropGeometry?, CropAspect, Bool?, Int)) {
+        (crop, cropAspect, cropPortrait, rotation) = f
+    }
+
+    /// Turned a quarter, clockwise or not. The crop turns with the photo,
+    /// so it keeps framing the same part of it.
+    mutating func rotate(clockwise: Bool) {
+        rotation = (rotation + (clockwise ? 1 : 3)) % 4
+        crop = crop?.quarterTurned(clockwise: clockwise)
+        cropPortrait = cropPortrait.map { !$0 }
     }
 
     /// The same edit: temperature and tint are ignored while both are as
@@ -463,6 +473,9 @@ final class DevelopModel {
     }
     var cropAspect = CropAspect.original { didSet { if cropAspect != oldValue, !restoring { scheduleSave() } } }
     var cropPortrait: Bool? { didSet { if cropPortrait != oldValue, !restoring { scheduleSave() } } }
+    /// Quarter turns clockwise on top of the camera's orientation (see
+    /// `PhotoEdits.rotation`).
+    var rotation = 0 { didSet { if rotation != oldValue { scheduleRender() } } }
     /// The crop tool is open: the loupe shows the whole turned photo, with
     /// the crop drawn over it.
     var cropping = false {
@@ -472,9 +485,14 @@ final class DevelopModel {
             renderer?.cropping = cropping
         }
     }
-    /// The open photo's upright size in preview pixels, once drawn; the crop
-    /// tool works on it (and its controls wait for it).
-    var photoSize: SIMD2<Double>?
+    /// The open photo's upright size in preview pixels, once drawn, as the
+    /// camera's orientation turns it.
+    var scenePhotoSize: SIMD2<Double>?
+    /// The open photo's size as shown, in preview pixels: turned upright and
+    /// by its rotation. The crop tool works on it (and its controls wait for it).
+    var photoSize: SIMD2<Double>? {
+        scenePhotoSize.map { rotation % 2 == 0 ? $0 : SIMD2($0.y, $0.x) }
+    }
     /// A drag of the crop frame under way.
     var cropDrag: CropDrag?
     /// The whole turned photo's rectangle in the loupe, in points, while
@@ -1306,7 +1324,7 @@ final class DevelopModel {
                    missingLook: missingLook, colorMixer: colorMixer, toneCurve: toneCurve,
                    blackAndWhite: blackAndWhite, saturation: saturation, vibrance: vibrance,
                    splitToning: splitToning, sharpening: sharpening, noiseReduction: noiseReduction, lens: lens,
-                   crop: crop, cropAspect: cropAspect, cropPortrait: cropPortrait)
+                   crop: crop, cropAspect: cropAspect, cropPortrait: cropPortrait, rotation: rotation)
     }
 
     func restoreEdits(for url: URL?) {
@@ -1352,6 +1370,7 @@ final class DevelopModel {
         crop = e.crop
         cropAspect = e.cropAspect
         cropPortrait = e.cropPortrait
+        rotation = e.rotation
     }
 
     // MARK: - Copy and paste
@@ -1487,9 +1506,9 @@ final class DevelopModel {
                 if side == .edited { renderer?.scene = scene } else { renderer?.beforeScene = scene }
                 renderer?.standIn = nil
                 showingStandIn = false
-                let turned = scene.orientation == .rotatedLeft || scene.orientation == .rotatedRight
+                let turned = scene.orientation.isSideways
                 let size = SIMD2(Double(turned ? scene.height : scene.width), Double(turned ? scene.width : scene.height))
-                if photoSize != size { photoSize = size }
+                if scenePhotoSize != size { scenePhotoSize = size }
                 hasImage = true
                 isLoadingPhoto = false
                 let ms = Double(elapsed.components.attoseconds) / 1e15 + Double(elapsed.components.seconds) * 1000

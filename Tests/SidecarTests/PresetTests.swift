@@ -97,4 +97,12 @@ import Testing
         #expect(PresetLibrary.fileName("   ") == "")
         #expect(throws: PresetError.self) { try PresetLibrary(folder: URL(fileURLWithPath: "/tmp")).url(named: " ") }
     }
+
+    @Test func aPresetNeverCarriesARotation() {
+        var s = EditSettings(exposureEV: 0.5)
+        s.rotation = 1
+        let preset = Preset(groups: PresetGroup.allCases, settings: s)
+        #expect(preset.settings.rotation == nil)
+        #expect(preset.settings.exposureEV == 0.5)
+    }
 }

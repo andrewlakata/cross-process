@@ -28,6 +28,14 @@ public struct CropGeometry: Equatable, Sendable {
             && abs(size.x - 1) < 1e-6 && abs(size.y - 1) < 1e-6
     }
 
+    /// The same crop on the photo turned a quarter, clockwise or not: it
+    /// turns with the photo, so it frames the same part of it, and its
+    /// straightening stays as it was.
+    public func quarterTurned(clockwise: Bool) -> CropGeometry {
+        CropGeometry(center: clockwise ? SIMD2(1 - center.y, center.x) : SIMD2(center.y, 1 - center.x),
+                     size: SIMD2(size.y, size.x), angle: angle)
+    }
+
     // MARK: The turned frame
 
     /// The crop's horizontal and vertical axes on the photo (y down): the

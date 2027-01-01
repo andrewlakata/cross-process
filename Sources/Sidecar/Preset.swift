@@ -64,9 +64,10 @@ public struct Preset: Codable, Sendable, Equatable {
     public init(groups: [PresetGroup], settings: EditSettings) {
         format = Self.currentFormat
         groupNames = PresetGroup.allCases.filter(groups.contains).map(\.rawValue)
-        // The crop is never part of a preset.
+        // The crop and rotation are never part of a preset.
         var settings = settings
         settings.crop = nil
+        settings.rotation = nil
         self.settings = settings
     }
 

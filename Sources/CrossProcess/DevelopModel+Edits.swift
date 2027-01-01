@@ -200,7 +200,7 @@ final class EditSidecars: @unchecked Sendable {
         // Lightroom applies a shared sidecar's settings to the raw of a raw + JPEG pair.
         guard !Self.notRaw.contains(url.pathExtension.lowercased()) else { return }
         var frame: CameraRawXMP.Frame?
-        if settings.crop != nil {
+        if settings.crop != nil || settings.rotation != nil {
             if frames[url] == nil, let m = try? DevelopModel.header(of: url).metadata, m.imageWidth > 0 {
                 frames[url] = CameraRawXMP.Frame(width: m.imageWidth, height: m.imageHeight, orientation: m.exifOrientation)
             }
@@ -259,6 +259,7 @@ extension PhotoEdits {
             s.lensCorrection = LensCorrectionSettings(profile: lens.profile, vignette: lens.vignette,
                                                       vignetteAmount: lens.vignetteAmount)
         }
+        if rotation != 0 { s.rotation = rotation }
         if !splitToning.isNeutral {
             s.splitToning = SplitToningSettings(highlightHue: splitToning.highlightHue,
                                                 highlightSaturation: splitToning.highlightSaturation,
@@ -357,6 +358,7 @@ extension PhotoEdits {
             toneCurve.green = points(t.green)
             toneCurve.blue = points(t.blue)
         }
+        rotation = ((s.rotation ?? 0) % 4 + 4) % 4
         if let c = s.crop {
             crop = CropGeometry(center: SIMD2(c.x + c.width / 2, c.y + c.height / 2),
                                 size: SIMD2(c.width, c.height), angle: c.angleDegrees)
