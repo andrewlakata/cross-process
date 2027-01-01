@@ -7,8 +7,11 @@
 // 11 to 15 show app icons: they don't round an icon themselves, so an
 // edge-to-edge square would show square. (macOS 26 and later round it, from
 // the Assets.car that Tools/build_app.sh compiles from the same image.)
+// Given a rounded version too (its shape edge to edge, the corners
+// transparent), that is inset as it is drawn, with the shadow following it,
+// in place of the square clipped to Apple's shape.
 //
-//     swift Tools/make_icon.swift AppIcon.icns [Tools/AppIcon.png]
+//     swift Tools/make_icon.swift AppIcon.icns [Tools/AppIcon.png [Tools/AppIcon-rounded.png]]
 
 import AppKit
 import CoreGraphics
@@ -19,6 +22,10 @@ let source: CGImage? = CommandLine.arguments.count > 2
     ? NSImage(contentsOfFile: CommandLine.arguments[2])?.cgImage(forProposedRect: nil, context: nil, hints: nil)
     : nil
 if CommandLine.arguments.count > 2, source == nil { fatalError("can't read \(CommandLine.arguments[2])") }
+let rounded: CGImage? = CommandLine.arguments.count > 3
+    ? NSImage(contentsOfFile: CommandLine.arguments[3])?.cgImage(forProposedRect: nil, context: nil, hints: nil)
+    : nil
+if CommandLine.arguments.count > 3, rounded == nil { fatalError("can't read \(CommandLine.arguments[3])") }
 
 /// The drawing, on a 1024-point canvas with y down.
 func draw(in ctx: CGContext, pixels: Int) {
@@ -86,7 +93,15 @@ func png(pixels: Int) -> Data {
     let ctx = CGContext(data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0,
                         space: CGColorSpace(name: CGColorSpace.sRGB)!,
                         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-    if let source {
+    if let rounded {
+        // The rounded art as drawn, on the same grid; its own alpha casts the shadow.
+        let s = CGFloat(pixels) / 1024
+        let tile = CGRect(x: 100 * s, y: 100 * s, width: 824 * s, height: 824 * s)
+        ctx.interpolationQuality = .high
+        ctx.setShadow(offset: CGSize(width: 0, height: -10 * s), blur: 20 * s,
+                      color: CGColor(gray: 0, alpha: 0.35))
+        ctx.draw(rounded, in: tile)
+    } else if let source {
         // Apple's grid: an 824-point rounded square, centred on the
         // 1024-point canvas, its corners continuous, a soft shadow below.
         let s = CGFloat(pixels) / 1024

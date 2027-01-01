@@ -1,4 +1,4 @@
-<p align="left"><img src="Tools/AppIcon.png" width="108" alt="Cross Process icon"></p>
+<p align="left"><img src="Tools/AppIcon-rounded.png" width="108" alt="Cross Process icon"></p>
 
 # Cross Process
 

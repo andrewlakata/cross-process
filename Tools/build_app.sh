@@ -6,6 +6,8 @@
 # Assets.car that Xcode's actool compiles, which macOS 26 and later round
 # and light themselves, and an .icns already rounded and inset
 # (Tools/make_icon.swift) for older macOS, which shows icons as they are.
+# That one is Tools/AppIcon-rounded.png, the art's own rounded version,
+# when it's there.
 #
 #     Tools/build_app.sh && open ".build/Cross Process.app"
 #     SIGN_IDENTITY="Developer ID Application" Tools/build_app.sh   # what Tools/release.sh does
@@ -45,8 +47,11 @@ cp .build/artifacts/sparkle/Sparkle/LICENSE $app/Contents/Resources/SPARKLE-LICE
 
 icon=$app/Contents/Resources/AppIcon.icns
 art=Tools/AppIcon.png
-if [[ ! -f $icon || Tools/make_icon.swift -nt $icon || ( -f $art && $art -nt $icon ) ]]; then
-    if [[ -f $art ]]; then swift Tools/make_icon.swift $icon $art; else swift Tools/make_icon.swift $icon; fi
+rounded=Tools/AppIcon-rounded.png
+if [[ ! -f $icon || Tools/make_icon.swift -nt $icon || ( -f $art && $art -nt $icon ) || ( -f $rounded && $rounded -nt $icon ) ]]; then
+    if [[ -f $art && -f $rounded ]]; then swift Tools/make_icon.swift $icon $art $rounded
+    elif [[ -f $art ]]; then swift Tools/make_icon.swift $icon $art
+    else swift Tools/make_icon.swift $icon; fi
     rm -rf ${icon:r}.iconset
 fi
 # The image as an Icon Composer document, one layer, compiled into the
