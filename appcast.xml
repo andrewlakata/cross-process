@@ -3,14 +3,14 @@
   <channel>
     <title>Cross Process</title>
     <item>
-      <title>Version 0.1.6</title>
-      <pubDate>Fri, 01 Jan 2027 04:05:08 +0000</pubDate>
-      <sparkle:version>7</sparkle:version>
-      <sparkle:shortVersionString>0.1.6</sparkle:shortVersionString>
+      <title>Version 0.1.7</title>
+      <pubDate>Fri, 01 Jan 2027 14:54:33 +0000</pubDate>
+      <sparkle:version>8</sparkle:version>
+      <sparkle:shortVersionString>0.1.7</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/andrewlakata/cross-process/releases/tag/v0.1.6</link>
-      <description><![CDATA[<ul><li>Fixed JPEGs that kept spinning and never showed after changing white balance (with Auto or the sliders); resetting white balance is no longer needed to recover</li><li>Auto white balance, Auto exposure and the white balance picker now wait until a photo has finished opening, instead of measuring the previous one</li></ul>]]></description>
-      <enclosure url="https://github.com/andrewlakata/cross-process/releases/download/v0.1.6/CrossProcess.dmg" sparkle:edSignature="y+UNLzL1hXyylpljkzlsOhlvrv9zVNjNojHJDXbtutio1k57j6IJDxMTygXXgc8kBsCjkMmhAUUiYBPU8TAYDA==" length="6034460" type="application/octet-stream"/>
+      <link>https://github.com/andrewlakata/cross-process/releases/tag/v0.1.7</link>
+      <description><![CDATA[<ul><li>Eject drives and network volumes from the sidebar: an eject button now appears beside folders on them. Before any volume is ejected, whether from the sidebar, Finder or elsewhere, Cross Process saves your edits and stops reading from it. Its photos stay in the library, shown as they were last seen, until it's connected again.</li><li>Show Looks in Finder, in the Profile menu, opens the folder your looks are kept in. Looks added, renamed, edited or removed there now show up when you return to the app, without restarting it.</li><li>A photo whose look is no longer on this Mac now shows with your default look instead of none, marked as missing. It gets its own look back once that look is added again.</li><li>Virtual copies no longer appear under extra copies of their folder's heading in the grid, and the arrow keys move past them correctly.</li><li>Fixed the loupe's loading spinner sometimes staying on after going back to a photo you had just left.</li><li>Very large images, such as stitched panoramas over 16,384 pixels on a side, now open instead of quitting the app. They're edited and exported at 16,384 pixels on their long side.</li></ul>]]></description>
+      <enclosure url="https://github.com/andrewlakata/cross-process/releases/download/v0.1.7/CrossProcess.dmg" sparkle:edSignature="HaDMpAVnukhrvY8QYceoJo9Ju5sGCsDkvZeJj3fr4iywIg5FCbfQhwfRCASPkDRcHXUOrGqv8je9iGEUQSRWAQ==" length="6168999" type="application/octet-stream"/>
     </item>
   </channel>
 </rss>
