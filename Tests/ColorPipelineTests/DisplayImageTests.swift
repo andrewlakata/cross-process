@@ -149,6 +149,21 @@ import UniformTypeIdentifiers
         #expect(max(small.width, small.height) <= 200 && max(small.width, small.height) >= 100)
         #expect(session.isDisplayImage)
     }
+
+    /// While the next photo opens, the loupe still shows the last one; Auto
+    /// and the picker tell them apart by which session built the scene.
+    @Test func aSessionKnowsItsOwnScenes() throws {
+        let url = try Self.writeJPEG()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let first = try DevelopSession(pipeline: pipeline, image: try ImageDecoder.decode(url))
+        let second = try DevelopSession(pipeline: pipeline, image: try ImageDecoder.decode(url))
+        var settings = DevelopSettings()
+        settings.whiteBalance = .shift(temperature: -100, tint: 8)
+        let scene = try first.scene(settings: settings, factor: 1)
+        #expect(first.built(scene))
+        #expect(!second.built(scene))
+        #expect(!first.built(nil))
+    }
 }
 
 import simd

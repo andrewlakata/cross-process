@@ -1302,7 +1302,10 @@ final class DevelopModel {
             let data = session.info
             metadata = data.metadata
             if session.isDisplayImage {
+                // A JPEG left on (or already moved to) its own white balance
+                // still needs its first render, or it never shows.
                 setImageAsShot()
+                if whiteBalancePreset != "As shot" { scheduleRender() }
                 scheduleHistogram()
                 return
             }

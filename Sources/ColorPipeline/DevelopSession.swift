@@ -139,6 +139,9 @@ public final class DevelopSession: @unchecked Sendable {
 
     /// Whether `scene(settings:factor:)` would return `scene` unchanged:
     /// built by this session, for these settings, at this size.
+    /// Whether this session built the scene image (it shows this photo).
+    public func built(_ scene: SceneImage?) -> Bool { scene?.source == id }
+
     public func isCurrent(_ scene: SceneImage?, settings: DevelopSettings, factor: Int) -> Bool {
         guard let scene else { return false }
         return scene.source == id && scene.key == SceneKey(settings) && scene.factor == factor

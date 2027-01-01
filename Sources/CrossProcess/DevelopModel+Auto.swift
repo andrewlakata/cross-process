@@ -8,7 +8,9 @@ extension DevelopModel {
     /// Sets white balance from the area under a click on the photo: a few
     /// points across, whatever the zoom.
     func pickWhiteBalance(at point: CGPoint) {
-        guard let pipeline, let target = renderer?.scenePoint(at: point) else { return NSSound.beep() }
+        guard let pipeline, let target = renderer?.scenePoint(at: point), session?.built(target.scene) == true else {
+            return NSSound.beep()
+        }
         let radius = min(40, max(1, Int((3 * target.pixelsPerPoint).rounded())))
         guard let setting = try? pipeline.neutralWhiteBalance(target.scene, at: target.uv, radius: radius) else {
             // All clipped or black there: nothing to read the light from.
@@ -19,9 +21,17 @@ extension DevelopModel {
         pickingWhiteBalance = false
     }
 
+    /// The open photo's scene image. While the next photo is still
+    /// opening, the loupe keeps showing the last one, which must not be
+    /// measured for this one.
+    private var openScene: SceneImage? {
+        guard let scene = renderer?.scene, session?.built(scene) == true else { return nil }
+        return scene
+    }
+
     /// White balance worked out from the photo.
     func autoWhiteBalance() {
-        guard let pipeline, let scene = renderer?.scene, !autoAdjusting else { return NSSound.beep() }
+        guard let pipeline, let scene = openScene, !autoAdjusting else { return NSSound.beep() }
         let near = isDisplayImage ? nil : asShot
         let url = selection
         autoAdjusting = true
@@ -37,7 +47,7 @@ extension DevelopModel {
 
     /// Exposure worked out from the photo's brightness.
     func autoExposure() {
-        guard let pipeline, let scene = renderer?.scene, !autoAdjusting else { return NSSound.beep() }
+        guard let pipeline, let scene = openScene, !autoAdjusting else { return NSSound.beep() }
         let settings = currentEdits.developSettings(for: selection)
         let url = selection
         autoAdjusting = true
