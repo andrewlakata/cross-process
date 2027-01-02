@@ -2,6 +2,7 @@ import AppKit
 import ColorPipeline
 import Foundation
 import RawDecode
+import Sidecar
 
 /// Exporting the selected photo as edited: rendered at full resolution from
 /// its raw, turned upright, scaled to the chosen size and written as JPEG,
@@ -16,7 +17,7 @@ extension DevelopModel {
         if urls.count > 1 { return exportPhotos(urls, options) }
         guard let url = urls.first, let pipeline, !exporting else { return NSSound.beep() }
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = url.photoStem + "." + options.format.fileExtension
+        panel.nameFieldStringValue = Self.exportName(url, options) + "." + options.format.fileExtension
         panel.allowedContentTypes = [options.format.type]
         panel.canCreateDirectories = true
         panel.prompt = "Export"
@@ -56,8 +57,26 @@ extension DevelopModel {
         }
     }
 
-    /// Several photos into one folder, one after another, each named after
-    /// its raw (with -2, -3 … where a file of that name is already there).
+    /// The name (without extension) a photo is exported as: its own, or as
+    /// the File Name settings make it, `index` of `count` in the export.
+    nonisolated static func exportName(_ url: URL, _ options: ExportOptions, exported: Date = Date(),
+                                       index: Int = 0, count: Int = 1) -> String {
+        let naming = options.naming
+        guard !naming.isPlain else { return url.photoStem }
+        return naming.name(stem: url.photoStem, captured: naming.usesCaptureDate ? captureDate(url) : nil,
+                           exported: exported, index: index, count: count)
+    }
+
+    /// When a photo was taken, as its camera recorded it; its file's
+    /// creation date for one that says nothing.
+    nonisolated static func captureDate(_ url: URL) -> Date? {
+        PhotoDetailsStore.read(url)?.taken
+            ?? (try? url.originalPhoto.resourceValues(forKeys: [.creationDateKey]).creationDate)
+    }
+
+    /// Several photos into one folder, one after another, each named as
+    /// the File Name settings say, in the grid's order (with -2, -3 …
+    /// where a file of that name is already there).
     func exportPhotos(_ urls: [URL], _ options: ExportOptions) {
         guard let pipeline, !exporting else { return NSSound.beep() }
         let panel = NSOpenPanel()
@@ -81,7 +100,7 @@ extension DevelopModel {
             var failures: [String] = []
             for (n, job) in jobs.enumerated() {
                 await MainActor.run { self.exportNotice = "Exporting \(n + 1) of \(jobs.count)…" }
-                let stem = job.raw.photoStem
+                let stem = Self.exportName(job.raw, options, exported: started, index: n, count: jobs.count)
                 var destination = folder.appendingPathComponent(stem + "." + options.format.fileExtension)
                 var copy = 2
                 while FileManager.default.fileExists(atPath: destination.path) || written.contains(destination) {

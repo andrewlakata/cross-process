@@ -6,6 +6,7 @@ extension ExportOptions {
     static let sizeKey = "exportSize", longEdgeKey = "exportLongEdge"
     static let cameraDataKey = "exportCameraData", ratingKey = "exportRating"
     static let locationKey = "exportLocation"
+    static let nameTemplateKey = "exportNameTemplate", nameNumberStartKey = "exportNameNumberStart"
 
     /// As last set in the export panel.
     static var saved: ExportOptions {
@@ -23,6 +24,10 @@ extension ExportOptions {
             o.includeFlag = o.includeRating
         }
         if d.object(forKey: locationKey) != nil { o.includeLocation = d.bool(forKey: locationKey) }
+        var n = ExportNaming()
+        if let t = d.string(forKey: nameTemplateKey) { n.template = t }
+        if d.object(forKey: nameNumberStartKey) != nil { n.numberStart = d.integer(forKey: nameNumberStartKey) }
+        o.naming = n
         return o
     }
 }
@@ -40,10 +45,17 @@ struct ExportSettings: View {
     @AppStorage(ExportOptions.cameraDataKey) private var cameraData = ExportOptions.CameraData.all
     @AppStorage(ExportOptions.ratingKey) private var includeRating = true
     @AppStorage(ExportOptions.locationKey) private var includeLocation = false
+    @AppStorage(ExportOptions.nameTemplateKey) private var nameTemplate = ExportNaming.defaultTemplate
+    @AppStorage(ExportOptions.nameNumberStartKey) private var nameNumberStart = 1
 
     private var options: ExportOptions {
         ExportOptions(format: format, colorSpace: colorSpace, quality: quality, size: size, longEdge: longEdge, cameraData: cameraData,
-                      includeRating: includeRating, includeFlag: includeRating, includeLocation: includeLocation)
+                      includeRating: includeRating, includeFlag: includeRating, includeLocation: includeLocation,
+                      naming: naming)
+    }
+
+    private var naming: ExportNaming {
+        ExportNaming(template: nameTemplate, numberStart: nameNumberStart)
     }
 
     var body: some View {
@@ -103,6 +115,39 @@ struct ExportSettings: View {
             }
         }
 
+        TitledSection("File Name") {
+            // As import's file names: text with short codes.
+            HStack(alignment: .firstTextBaseline) {
+                // The whole row, wrapping: a template outgrows a narrow panel.
+                TextField("Name", text: Binding(get: { nameTemplate }, set: { nameTemplate = $0.filter { !$0.isNewline } }),
+                          prompt: Text(ExportNaming.defaultTemplate), axis: .vertical)
+                    .labelsHidden()
+                    .font(.system(size: 11, design: .monospaced))
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(1...4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Menu("Insert") {
+                    ForEach(ExportNaming.codes, id: \.code) { item in
+                        Button("\(item.title)   \(item.code)") { nameTemplate += item.code }
+                    }
+                }
+                .fixedSize()
+            }
+            if naming.usesNumber {
+                LabeledContent("Numbers start at") {
+                    TextField("Numbers start at", value: $nameNumberStart, format: .number.grouping(.never))
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 70)
+                }
+            }
+            if let example = nameExample {
+                Text(example).font(.caption).foregroundStyle(.secondary)
+                    .lineLimit(2).truncationMode(.middle)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+
         TitledSection("Metadata") {
             Toggle("Rating & flags", isOn: $includeRating)
                 .help("The photo's stars, and whether it's a pick or a reject")
@@ -143,6 +188,18 @@ struct ExportSettings: View {
                 }
             }
         }
+    }
+
+    /// What the selected photo would be called, with its capture date as
+    /// the open photo's information has it.
+    private var nameExample: String? {
+        guard let url = model.selection else { return nil }
+        let count = max(model.selectedCount, 1)
+        let stem = naming.isPlain ? url.photoStem
+            : naming.name(stem: url.photoStem, captured: model.metadata?.captureDate, exported: Date(),
+                          index: 0, count: count)
+        let name = url.lastPathComponent + " → " + stem + "." + format.fileExtension
+        return count > 1 ? "First of \(count): \(name)" : name
     }
 
     private var formatNote: String {

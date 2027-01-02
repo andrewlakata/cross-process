@@ -76,10 +76,12 @@ public struct ExportOptions: Codable, Sendable, Equatable {
     public var includeFlag = true
     /// Where the photo was taken (the GPS data), off unless chosen.
     public var includeLocation = false
+    /// How the files are named.
+    public var naming = ExportNaming()
 
     public init(format: Format = .jpeg, colorSpace: ColorSpace = .displayP3, quality: Double = 0.9, size: Size = .full, longEdge: Int = 3000,
                 cameraData: CameraData = .all, includeRating: Bool = true, includeFlag: Bool = true,
-                includeLocation: Bool = false) {
+                includeLocation: Bool = false, naming: ExportNaming = ExportNaming()) {
         self.format = format
         self.colorSpace = colorSpace
         self.quality = quality
@@ -89,6 +91,7 @@ public struct ExportOptions: Codable, Sendable, Equatable {
         self.includeRating = includeRating
         self.includeFlag = includeFlag
         self.includeLocation = includeLocation
+        self.naming = naming
     }
 
     /// The output's size for a photo this big. Only ever smaller: a size

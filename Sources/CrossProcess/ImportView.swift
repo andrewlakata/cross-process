@@ -250,8 +250,10 @@ private struct ImportOptions: View {
         Form {
             TitledSection("Library") {
                 FolderField(url: importer.libraryRoot, placeholder: "No library folder") { importer.chooseLibrary() }
-                TextField("Folders", text: $importer.settings.folderPattern)
-                    .font(.callout.monospaced())
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Folders")
+                    templateField("Folders", text: $importer.settings.folderPattern)
+                }
                 let exampleFolder = importer.displayFolder(importer.example.folder)
                 exampleRow(exampleFolder.isEmpty ? "the library folder itself" : exampleFolder)
             }
@@ -259,9 +261,8 @@ private struct ImportOptions: View {
             TitledSection("File names") {
                 Toggle("Rename files", isOn: $importer.settings.renames)
                 if importer.settings.renames {
-                    HStack {
-                        TextField("Name", text: $importer.settings.nameTemplate)
-                            .font(.callout.monospaced())
+                    HStack(alignment: .firstTextBaseline) {
+                        templateField("Name", text: $importer.settings.nameTemplate)
                         Menu("Insert") {
                             ForEach(NameTemplate.tokens, id: \.self) { token in
                                 Button(token) { importer.settings.nameTemplate += token }
@@ -311,8 +312,22 @@ private struct ImportOptions: View {
         Text(text)
             .font(.caption.monospaced())
             .foregroundStyle(.secondary)
-            .lineLimit(2)
+            .lineLimit(3)
             .truncationMode(.middle)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// A pattern with short codes, across the row and wrapping, so a long
+    /// one can be read whole. A line break typed into it is dropped.
+    private func templateField(_ title: String, text: Binding<String>) -> some View {
+        TextField(title, text: Binding(get: { text.wrappedValue },
+                                       set: { text.wrappedValue = $0.filter { !$0.isNewline } }),
+                  axis: .vertical)
+            .labelsHidden()
+            .font(.callout.monospaced())
+            .multilineTextAlignment(.leading)
+            .lineLimit(1...4)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
