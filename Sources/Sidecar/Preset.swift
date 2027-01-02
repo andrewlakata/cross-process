@@ -157,40 +157,104 @@ public struct PresetLibrary: Sendable {
         return folder.appendingPathComponent(clean).appendingPathExtension(Self.fileExtension)
     }
 
-    /// Saves a preset, replacing one of the same name at the top of the folder.
+    /// Saves a preset, replacing one of the same name at the top of the
+    /// folder, or in the subfolders given.
     @discardableResult
-    public func save(_ preset: Preset, named name: String) throws -> URL {
-        let url = try url(named: name)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    public func save(_ preset: Preset, named name: String, in folders: [String] = []) throws -> URL {
+        let place = folders.reduce(folder) { $0.appendingPathComponent($1, isDirectory: true) }
+        let url = place.appendingPathComponent(try url(named: name).lastPathComponent)
+        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
         try preset.data().write(to: url, options: .atomic)
         return url
     }
 
-    /// Copies presets in, each under a name not yet taken ("Warm 2"), and
-    /// checks each is a preset first.
-    public func importPresets(_ urls: [URL]) -> (added: [URL], failed: [(name: String, reason: String)]) {
-        var added: [URL] = [], failed: [(String, String)] = []
-        let taken = Set(entries().filter { $0.section == nil }.map { $0.name.lowercased() })
-        var names = taken
-        for source in urls {
-            let name = source.deletingPathExtension().lastPathComponent
+    /// What importing did: the presets saved, the files that weren't, and
+    /// for presets made in other editors, the settings left out of each.
+    public struct ImportResult: Sendable {
+        public var added: [URL] = []
+        public var failed: [(name: String, reason: String)] = []
+        public var leftOut: [(name: String, settings: [String])] = []
+        /// Files `setAside` picked out (profiles, which become looks),
+        /// left for the caller.
+        public var setAside: [URL] = []
+    }
+
+    /// Every file a chosen file or folder holds that could be a preset, with
+    /// the subfolders it's in below what was chosen: a chosen folder is a
+    /// section of its own ("Film Pack", "Film Pack / Colour").
+    public static func presetFiles(in urls: [URL]) -> [(url: URL, folders: [String])] {
+        var found: [(URL, [String])] = []
+        let kinds = PresetConversion.fileExtensions.union([fileExtension])
+        for url in urls {
+            var isFolder: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) else { continue }
+            guard isFolder.boolValue else {
+                found.append((url, []))
+                continue
+            }
+            let base = url.standardizedFileURL.path
+            guard let walk = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.isRegularFileKey],
+                                                            options: [.skipsHiddenFiles, .skipsPackageDescendants])
+            else { continue }
+            var inFolder: [(URL, [String])] = []
+            for case let file as URL in walk where kinds.contains(file.pathExtension.lowercased()) {
+                let path = file.standardizedFileURL.path
+                guard path.hasPrefix(base + "/") else { continue }
+                let below = path.dropFirst(base.count + 1).split(separator: "/").dropLast().map(String.init)
+                inFolder.append((file, [url.lastPathComponent] + below))
+            }
+            found += inFolder.sorted { $0.0.path.localizedStandardCompare($1.0.path) == .orderedAscending }
+        }
+        return found
+    }
+
+    /// Copies presets in, each under a name not yet taken in its section
+    /// ("Warm 2"): this app's own, checked first, and those of other
+    /// editors, converted. Folders are looked through, each a section.
+    /// Files `setAside` picks out are not imported but listed in the result.
+    public func importPresets(_ urls: [URL], setAside: (URL) -> Bool = { _ in false }) -> ImportResult {
+        var result = ImportResult()
+        var taken: [String: Set<String>] = [:]
+        for entry in entries() {
+            taken[entry.section ?? "", default: []].insert(entry.name.lowercased())
+        }
+        for (source, folders) in Self.presetFiles(in: urls) {
+            if setAside(source) {
+                result.setAside.append(source)
+                continue
+            }
             do {
-                let preset = try Preset.read(source)
+                let preset: Preset
+                var name = source.deletingPathExtension().lastPathComponent
+                if PresetConversion.canConvert(source) {
+                    let converted = try PresetConversion.convert(source)
+                    preset = converted.preset
+                    // Inside a pack, the file's name keeps presets apart;
+                    // alone, the name the file gives itself.
+                    if folders.isEmpty { name = converted.name }
+                    if !converted.leftOut.isEmpty { result.leftOut.append((name, converted.leftOut)) }
+                } else {
+                    preset = try Preset.read(source)
+                }
+                let cleanFolders = folders.map(Self.fileName).filter { !$0.isEmpty }
+                let section = cleanFolders.joined(separator: " / ")
+                var names = taken[section, default: []]
                 var candidate = Self.fileName(name).isEmpty ? "Preset" : Self.fileName(name)
-                var n = 2
                 let stem = candidate
+                var n = 2
                 while names.contains(candidate.lowercased()) {
                     candidate = "\(stem) \(n)"
                     n += 1
                 }
                 names.insert(candidate.lowercased())
-                added.append(try save(preset, named: candidate))
+                taken[section] = names
+                result.added.append(try save(preset, named: candidate, in: cleanFolders))
             } catch {
-                failed.append((source.lastPathComponent,
-                               (error as? PresetError)?.errorDescription ?? "It couldn't be read."))
+                result.failed.append((source.lastPathComponent,
+                                      (error as? LocalizedError)?.errorDescription ?? "It couldn't be read."))
             }
         }
-        return (added, failed)
+        return result
     }
 
     /// Moves a preset to the Trash.

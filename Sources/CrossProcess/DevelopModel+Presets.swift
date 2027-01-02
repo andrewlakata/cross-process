@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 import ColorPipeline
 import Sidecar
 
@@ -111,24 +112,118 @@ extension DevelopModel {
     func importPresets() {
         let panel = NSOpenPanel()
         panel.canChooseFiles = true
-        panel.canChooseDirectories = false
+        panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
-        panel.allowedContentTypes = [.json]
+        panel.allowedContentTypes = [.json, .folder]
+            + PresetConversion.fileExtensions.sorted().compactMap { UTType(filenameExtension: $0) }
         panel.prompt = "Import"
-        panel.message = "Choose presets saved by Cross Process. A copy of each is kept in its Presets folder."
+        panel.message = "Choose presets, or folders of them. Presets from other editors (.xmp, .lrtemplate, "
+            + ".costyle) are converted, and their profiles added as looks; a folder becomes a section of the Presets menu."
         guard panel.runModal() == .OK else { return }
-        let result = PresetLibrary.standard.importPresets(panel.urls)
-        loadPresets()
-        if !result.added.isEmpty {
-            notify(result.added.count == 1
-                ? "Imported the preset \u{201C}\(result.added[0].deletingPathExtension().lastPathComponent)\u{201D}"
-                : "Imported \(result.added.count) presets", for: 4)
+        let picked = panel.urls
+        begin("import-presets", "Importing presets\u{2026}")
+        Task.detached(priority: .userInitiated) {
+            // Profiles become looks; the rest, presets.
+            let result = PresetLibrary.standard.importPresets(picked, setAside: ProfileConversion.isProfile)
+            let profiles = Self.addProfiles(result.setAside)
+            let signature = LookLibrary.standard.signature()
+            let looks = profiles.added.isEmpty ? nil : LookLibrary.standard.looks()
+            await MainActor.run {
+                self.end("import-presets")
+                self.loadPresets()
+                if let looks { self.setLookLibrary(looks, signature: signature) }
+                self.reportImport(presets: result, profiles: profiles)
+            }
         }
-        if let first = result.failed.first {
-            sidecarNotice = result.failed.count == 1
-                ? "\(first.name) wasn't imported: \(first.reason)"
-                : "\(result.failed.count) files weren't imported (\(first.name): \(first.reason))"
+    }
+
+    /// Profiles converted and saved as looks, with what each left out.
+    struct ProfilesAdded: Sendable {
+        var added: [Look] = []
+        var notes: [(name: String, notes: [String])] = []
+        var failed: [(name: String, reason: String)] = []
+    }
+
+    nonisolated static func addProfiles(_ files: [URL]) -> ProfilesAdded {
+        var out = ProfilesAdded()
+        for file in files {
+            do {
+                let (look, notes) = try LookLibrary.standard.addProfile(file)
+                out.added.append(look)
+                if !notes.isEmpty { out.notes.append((look.name, notes)) }
+            } catch {
+                out.failed.append((file.lastPathComponent,
+                                   (error as? LocalizedError)?.errorDescription ?? "It couldn't be read."))
+            }
         }
+        return out
+    }
+
+    /// A confirmation when all went across; otherwise an alert saying what didn't.
+    func reportImport(presets result: PresetLibrary.ImportResult, profiles: ProfilesAdded) {
+        var done: [String] = []
+        if result.added.count == 1 {
+            done.append("Imported the preset \u{201C}\(result.added[0].deletingPathExtension().lastPathComponent)\u{201D}")
+        } else if !result.added.isEmpty {
+            done.append("Imported \(result.added.count) presets")
+        }
+        if profiles.added.count == 1 {
+            done.append("added the look \u{201C}\(profiles.added[0].name)\u{201D}")
+        } else if !profiles.added.isEmpty {
+            done.append("added \(profiles.added.count) looks")
+        }
+        var title = done.joined(separator: " and ")
+        if let first = title.first { title = first.uppercased() + title.dropFirst() }
+
+        var notes: [String] = []
+        if let note = Self.leftOutNote(result.leftOut, of: result.added.count) { notes.append(note) }
+        if !profiles.notes.isEmpty {
+            let listed = profiles.notes.prefix(4).map { "\($0.name): \($0.notes.joined(separator: "; "))" }
+            let more = profiles.notes.count > 4 ? ["and \(profiles.notes.count - 4) more."] : []
+            notes.append("Profiles added as looks, which may not match as made:\n"
+                + (listed + more).joined(separator: "\n"))
+        }
+        let failed = result.failed + profiles.failed
+        if !failed.isEmpty {
+            let listed = failed.prefix(5).map { "\($0.name): \($0.reason)" }
+            let more = failed.count > 5 ? ["and \(failed.count - 5) more."] : []
+            notes.append((failed.count == 1 ? "This file wasn't imported:" : "These files weren't imported:")
+                + "\n" + (listed + more).joined(separator: "\n"))
+        }
+        guard !notes.isEmpty else {
+            if !title.isEmpty {
+                notify(profiles.added.isEmpty ? title : title + " (in the Look menu)", for: 4)
+            }
+            return
+        }
+        let alert = NSAlert()
+        alert.messageText = title.isEmpty ? "Nothing was imported" : title
+        if !profiles.added.isEmpty { notes.insert("Profiles are added as looks, in the Look menu.", at: 0) }
+        alert.informativeText = notes.joined(separator: "\n\n")
+        alert.runModal()
+    }
+
+    /// What converting left out, most common first: "Left out, having no
+    /// match here: Clarity (in 4 presets), Vignette."
+    nonisolated static func leftOutNote(_ leftOut: [(name: String, settings: [String])], of count: Int) -> String? {
+        guard !leftOut.isEmpty else { return nil }
+        var tally: [String: Int] = [:], order: [String] = []
+        for (_, settings) in leftOut {
+            for setting in settings {
+                if tally[setting] == nil { order.append(setting) }
+                tally[setting, default: 0] += 1
+            }
+        }
+        let names = order.enumerated().sorted {
+            (tally[$0.element]!, -$0.offset) > (tally[$1.element]!, -$1.offset)
+        }.map(\.element)
+        let shown = names.prefix(6).map { name in
+            count > 1 && tally[name]! < count ? "\(name) (in \(tally[name]!))" : name
+        }
+        let more = names.count > 6 ? ", and \(names.count - 6) more" : ""
+        let whose = leftOut.count == 1 && count <= 1 ? "" : " from \(leftOut.count) of the presets"
+        return "Converted from another editor. Left out\(whose), having no match in Cross Process: "
+            + "\(shown.joined(separator: ", "))\(more)."
     }
 
     func removePreset(_ entry: PresetEntry) {

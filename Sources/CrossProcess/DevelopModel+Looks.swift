@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 import RawDecode
 import ColorPipeline
 import Foundation
@@ -30,7 +31,7 @@ extension DevelopModel {
         }
     }
 
-    private func setLookLibrary(_ looks: [Look], signature: String? = nil) {
+    func setLookLibrary(_ looks: [Look], signature: String? = nil) {
         // Looks no longer in the folder (removed in Finder) go as Remove
         // does: photos showing one keep it for now; once the app is
         // reopened they show without it, as with any missing look.
@@ -58,21 +59,26 @@ extension DevelopModel {
     func addLook() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
-        panel.canChooseFiles = false
+        panel.canChooseFiles = true
+        panel.allowedContentTypes = [.folder] + [UTType(filenameExtension: "xmp")].compactMap { $0 }
         panel.allowsMultipleSelection = true
         panel.prompt = "Add Looks"
-        panel.message = "Choose converted look folders (each with preset.json), or a folder of them. "
-            + "A copy of each is saved in Cross Process."
+        panel.message = "Choose profiles (.xmp) made for other editors, converted look folders (each with "
+            + "preset.json), or a folder of either. A copy of each is saved in Cross Process."
         guard panel.runModal() == .OK else { return }
         let picked = panel.urls
         begin("add-looks", "Adding looks…")
         Task.detached(priority: .userInitiated) {
             let folders = picked.flatMap(LookLibrary.lookFolders(in:))
+            let profileFiles = picked.flatMap(LookLibrary.profiles(in:))
             var added: [Look] = [], failed: [String] = []
             for folder in folders {
                 do { added.append(try LookLibrary.standard.add(from: folder)) }
                 catch { failed.append("\(folder.lastPathComponent): \(error)") }
             }
+            let profiles = Self.addProfiles(profileFiles)
+            added += profiles.added
+            failed += profiles.failed.map { "\($0.name): \($0.reason)" }
             let signature = LookLibrary.standard.signature()
             let looks = LookLibrary.standard.looks()
             await MainActor.run {
@@ -81,7 +87,14 @@ extension DevelopModel {
                 self.end("add-looks")
                 if added.count > 1 { self.notify("Added \(added.count) looks", for: 4) }
                 var problems: [String] = []
-                if folders.isEmpty { problems.append("No looks found there (a look folder holds preset.json)") }
+                if folders.isEmpty, profileFiles.isEmpty {
+                    problems.append("No looks found there (a profile .xmp, or a look folder with preset.json)")
+                }
+                if let first = profiles.notes.first {
+                    problems.append(profiles.notes.count == 1
+                        ? "\(first.name) may not match as made: \(first.notes.joined(separator: "; "))"
+                        : "\(profiles.notes.count) looks may not match as made (\(first.name): \(first.notes[0]))")
+                }
                 if !failed.isEmpty {
                     problems.append("Could not add \(failed.count): " + failed.prefix(3).joined(separator: "; "))
                 }

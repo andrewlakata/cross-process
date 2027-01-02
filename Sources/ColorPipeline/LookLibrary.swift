@@ -114,6 +114,31 @@ public struct LookLibrary: Sendable {
         return try Look.load(folder: destination)
     }
 
+    /// The profiles (see `ProfileConversion`) in what someone picked: the
+    /// file itself, or those anywhere inside a folder, in Finder's order.
+    public static func profiles(in url: URL) -> [URL] {
+        var isFolder: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) else { return [] }
+        guard isFolder.boolValue else { return ProfileConversion.isProfile(url) ? [url] : [] }
+        guard let walk = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.isRegularFileKey],
+                                                        options: [.skipsHiddenFiles, .skipsPackageDescendants])
+        else { return [] }
+        var found: [URL] = []
+        for case let file as URL in walk where ProfileConversion.isProfile(file) { found.append(file) }
+        return found.sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
+    }
+
+    /// Converts a profile made for another editor into a look and saves it
+    /// as `add` does: one of the same name is replaced.
+    @discardableResult
+    public func addProfile(_ xmp: URL) throws -> (look: Look, notes: [String]) {
+        let scratch = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cross-process-profile-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let (made, converted) = try ProfileConversion.convert(xmp, into: scratch)
+        return (try add(from: made), converted.notes)
+    }
+
     /// Takes a saved look out of the app: to the Trash, so it can be put
     /// back. Looks outside the library are not touched.
     public func remove(_ look: Look, toTrash: Bool = true) throws {
