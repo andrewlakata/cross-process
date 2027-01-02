@@ -211,10 +211,10 @@ private struct AlbumRow: View {
                 Label {
                     AlbumNameField(album: album, model: model)
                 } icon: {
-                    Image(systemName: "rectangle.stack")
+                    Image(systemName: "rectangle.stack").sidebarIcon()
                 }
             } else {
-                Label(album.name, systemImage: "rectangle.stack").lineLimit(1)
+                Label { Text(album.name).lineLimit(1) } icon: { Image(systemName: "rectangle.stack").sidebarIcon() }
             }
             Spacer()
             let count = model.albumCount(album)
@@ -279,7 +279,7 @@ private struct SmartCollectionRow: View {
     var body: some View {
         HStack {
             // A folder like the others, with a gear: its photos are gathered by a rule.
-            Label(collection.title, systemImage: "folder.badge.gearshape").lineLimit(1)
+            Label { Text(collection.title).lineLimit(1) } icon: { Image(systemName: "folder.badge.gearshape").sidebarIcon() }
             Spacer()
             if let count, count > 0 {
                 SidebarCount(count: count)
@@ -339,9 +339,9 @@ private struct FolderRow: View {
                 // The sidebar folder marked, not each folder under it: one
                 // mark says the whole volume is away.
                 if isRoot, let unavailable {
-                    Image(systemName: unavailable.symbol)
+                    Image(systemName: unavailable.symbol).sidebarIcon()
                 } else {
-                    Image(systemName: "folder").opacity(unavailable == nil ? 1 : 0.5)
+                    Image(systemName: "folder").sidebarIcon().opacity(unavailable == nil ? 1 : 0.5)
                 }
             }
             Spacer()
@@ -411,5 +411,15 @@ private struct EjectButton: View {
         .disabled(busy)
         .help("Eject \u{201C}\(volume.name)\u{201D}. Edits are saved first; its photos stay in the library, shown as they were last seen, until it's connected again.")
         .accessibilityLabel("Eject \(volume.name)")
+    }
+}
+
+extension Image {
+    /// A sidebar row's icon in the accent colour, set here rather than left to
+    /// the sidebar list. Left to the list, the icon takes its vibrant accent
+    /// tint, which Mission Control's picture of the window leaves out when the
+    /// app is in front: the rows showed a blank gap where each icon goes.
+    func sidebarIcon() -> some View {
+        foregroundStyle(Color.accentColor)
     }
 }
