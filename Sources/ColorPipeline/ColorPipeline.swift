@@ -141,7 +141,7 @@ public enum ColorPipelineError: Error, CustomStringConvertible {
 /// AgX-style display transform → look (display stage) → Display P3 → encoding.
 public final class ColorPipeline: @unchecked Sendable {
     /// Bumped whenever rendering changes, so old sidecars can keep their look.
-    public static let version = 8
+    public static let version = 9
 
     public let device: MTLDevice
     public let queue: MTLCommandQueue

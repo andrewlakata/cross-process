@@ -78,8 +78,8 @@ extension Look {
         /// a little flat.
         public static let tuned = StandardSettings(
             lightness: [SIMD2(0, 0), SIMD2(0.15, 0.142), SIMD2(0.2, 0.183), SIMD2(0.3, 0.276), SIMD2(0.45, 0.428),
-                        SIMD2(0.6, 0.59), SIMD2(0.7, 0.718), SIMD2(0.75, 0.79), SIMD2(0.81, 0.872),
-                        SIMD2(0.85, 0.925), SIMD2(0.9, 0.968), SIMD2(0.95, 0.99), SIMD2(1, 1)],
+                        SIMD2(0.6, 0.59), SIMD2(0.7, 0.718), SIMD2(0.75, 0.79), SIMD2(0.81, 0.857),
+                        SIMD2(0.85, 0.898), SIMD2(0.9, 0.942), SIMD2(0.95, 0.973), SIMD2(1, 1)],
             hues: [20, 45, 70, 95, 122, 140, 180, 237, 268, 295, 318, 345],
             chromaByHue: [1.19, 1.173, 1.092, 1.041, 1.238, 1.256, 1.0, 1.16, 1.339, 1.326, 1.313, 1.187],
             hueShift: [2.78, 3.29, -5.52, -0.97, -0.31, -2.48, -3.98, 5.6, 0.8, -1.63, -2.32, -0.84],
@@ -195,10 +195,12 @@ extension Look {
 
     /// The shadow and highlight casts at an OKLab lightness: the shadow one
     /// strongest in the lower midtones, the highlight one in the upper,
-    /// neither at black or white.
+    /// neither at black or white. The highlight cast is gone before the
+    /// brightest tones, so snow, clouds and white walls stay clean: laid on
+    /// a cool white it made a muddy lavender grey.
     static func tint(at L: Double, _ s: StandardSettings) -> SIMD2<Double> {
         let shadows = ColorMixer.smoothstep(0, 0.18, L) * (1 - ColorMixer.smoothstep(0.18, 0.6, L))
-        let highlights = ColorMixer.smoothstep(0.4, 0.85, L) * (1 - ColorMixer.smoothstep(0.92, 1, L))
+        let highlights = ColorMixer.smoothstep(0.4, 0.78, L) * (1 - ColorMixer.smoothstep(0.8, 0.93, L))
         return s.shadowTint * shadows + s.highlightTint * highlights
     }
 

@@ -31,6 +31,26 @@ public struct Look: Equatable, Sendable {
     public struct RGBTable: Equatable, Sendable {
         public var size: Int
         public var values: [SIMD3<Float>]
+
+        /// The table with its top lifted so white comes out white. Many film
+        /// tables stop short of it (a print's paper white: 245 of 255, say),
+        /// which leaves everything above the upper midtones squeezed into a
+        /// flat light grey. The lift fades in from `from` by each entry's
+        /// lowest channel, so midtones and saturated colours are untouched
+        /// and the table stays rising in every channel.
+        public func reachingWhite(from start: Float = 0.7) -> RGBTable {
+            let n = size, white = values[n * n * n - 1]
+            let lift = SIMD3<Float>(repeating: 1) - white
+            guard lift.max() > 1e-4 else { return self }
+            var out = self
+            for b in 0..<n { for g in 0..<n { for r in 0..<n {
+                let lowest = Float(min(r, g, b)) / Float(n - 1)
+                let u = min(max((lowest - start) / (1 - start), 0), 1)
+                let i = (b * n + g) * n + r
+                out.values[i] = simd_clamp(values[i] + lift * (u * u * (3 - 2 * u)), .zero, SIMD3(repeating: 1))
+            }}}
+            return out
+        }
     }
 
     public var name: String
@@ -122,7 +142,7 @@ public struct Look: Equatable, Sendable {
             }
             let (size, values) = parseCube(data)
             guard size >= 2, values.count == size * size * size else { throw LoadError.malformed(file) }
-            result.rgb = RGBTable(size: size, values: values)
+            result.rgb = RGBTable(size: size, values: values).reachingWhite()
         }
 
         if let curve = look["toneCurve"] as? [String: Any], let master = curve["master"] as? [[Double]],

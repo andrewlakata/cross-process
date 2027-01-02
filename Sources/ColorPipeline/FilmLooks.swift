@@ -14,7 +14,7 @@ extension Look {
     /// the highlights.
     public static let colorFilmSettings = StandardSettings(
         lightness: [SIMD2(0, 0), SIMD2(0.1, 0.065), SIMD2(0.25, 0.215), SIMD2(0.5, 0.515),
-                    SIMD2(0.75, 0.79), SIMD2(0.9, 0.922), SIMD2(1, 0.985)],
+                    SIMD2(0.75, 0.785), SIMD2(0.9, 0.925), SIMD2(1, 1)],
         //   red   orange yellow yellow-green green cyan sky  blue  purple
         hues: [25, 55, 95, 122, 140, 185, 230, 265, 320],
         chromaByHue: [1.36, 1.3, 1.3, 1.12, 1.2, 1.1, 1.3, 1.3, 1.15],
@@ -34,7 +34,7 @@ extension Look {
     /// print lighter and foliage a touch darker.
     public static let bwFilmSettings = StandardSettings(
         lightness: [SIMD2(0, 0), SIMD2(0.12, 0.075), SIMD2(0.3, 0.28), SIMD2(0.5, 0.57),
-                    SIMD2(0.7, 0.81), SIMD2(0.88, 0.955), SIMD2(1, 1)],
+                    SIMD2(0.7, 0.81), SIMD2(0.88, 0.945), SIMD2(0.95, 0.978), SIMD2(1, 1)],
         hues: [0, 180], chromaByHue: [1, 1], hueShift: [0, 0], lightnessByChroma: [0, 0],
         chromaFadeFrom: 1,
         greyMix: SIMD3(0.2, 0.44, 0.36))
