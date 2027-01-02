@@ -3,14 +3,14 @@
   <channel>
     <title>Cross Process</title>
     <item>
-      <title>Version 0.1.8</title>
-      <pubDate>Fri, 01 Jan 2027 19:22:06 +0000</pubDate>
-      <sparkle:version>9</sparkle:version>
-      <sparkle:shortVersionString>0.1.8</sparkle:shortVersionString>
+      <title>Version 0.1.9</title>
+      <pubDate>Sat, 02 Jan 2027 05:08:47 +0000</pubDate>
+      <sparkle:version>10</sparkle:version>
+      <sparkle:shortVersionString>0.1.9</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/andrewlakata/cross-process/releases/tag/v0.1.8</link>
-      <description><![CDATA[<ul><li>A new app icon, drawn for both the Liquid Glass look of macOS 26 and later and the look of macOS 14 and 15.</li><li>Auto exposure on JPEGs and other finished images now brings them to a normal brightness. It had left them about a stop and a quarter too dark, even darkening well exposed ones, and it no longer blows out a bright sky.</li><li>Collections you make now show their photos in one run in the order they were taken, without a heading for each folder.</li><li>The Crop button now shows a crop symbol instead of scissors.</li></ul>]]></description>
-      <enclosure url="https://github.com/andrewlakata/cross-process/releases/download/v0.1.8/CrossProcess.dmg" sparkle:edSignature="/+Kt5zgWgHJpsfSmXH1DjCiwJdZ0oMkc86g/+vs6VZg5SHcaioFY7AVQcz2QeKI4HyAqp2kglcwZcpYjTHuJBA==" length="6359071" type="application/octet-stream"/>
+      <link>https://github.com/andrewlakata/cross-process/releases/tag/v0.1.9</link>
+      <description><![CDATA[<ul><li>Filter photos in the grid and in collections with rows you stack up (View ▸ Filter…, ⌘F, or the button in the bottom bar): rating, flag, kind, edited or not, look, name, date taken, date added, camera, lens, ISO and focal length. Show photos that match all of the rules, or any of them. Camera and lens suggest what your photos have as you type.</li><li>Sort the grid by file name, capture date or rating, either way round, from the new Sort menu in the bottom bar or View ▸ Sort By.</li><li>Name exported files from a template with short codes, as import does: the original name, the date and time taken, the export date, a running number, and any text of your own.</li><li>The folder and name fields in the import panel now wrap instead of running off the edge.</li><li>Import presets made in other editors: .xmp, .lrtemplate and .costyle files, or whole folders of them, which become sections of the Presets menu. The settings Cross Process has come across, and it tells you which ones it couldn't bring.</li><li>Film profiles in .xmp format now become looks, through Import Presets… or Add Looks….</li><li>Bright highlights such as snow and cloud keep their detail and reach white, instead of flattening to a light grey. This applies to the Standard, Color Film and B&W Film looks and to imported film looks.</li></ul>]]></description>
+      <enclosure url="https://github.com/andrewlakata/cross-process/releases/download/v0.1.9/CrossProcess.dmg" sparkle:edSignature="dG4QsPSh75UDfT8l8lXMFKkD5VZbOPenymhL9MF9NjDQwhVLc39r2FnPczOY8PHiLGb3qqvpjyk2uCkmZAwYBw==" length="6466797" type="application/octet-stream"/>
     </item>
   </channel>
 </rss>
