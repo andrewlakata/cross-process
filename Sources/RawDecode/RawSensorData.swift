@@ -104,7 +104,8 @@ public struct RawSensorData: Sendable {
 }
 
 extension RawDecoder {
-    /// Unpacks the sensor data without demosaicing, for the color pipeline.
+    /// Unpacks the sensor data without demosaicing, for the color pipeline,
+    /// with its hot pixels filled in.
     public static func sensorData(_ data: Data) throws -> RawSensorData {
         var raw = cp_raw()
         var error = [CChar](repeating: 0, count: 256)
@@ -124,7 +125,7 @@ extension RawDecoder {
         let black = withUnsafeBytes(of: raw.black) { Array($0.bindMemory(to: Float.self).prefix(positions)) }
         let m = raw.xyz_to_camera
         let matrix: [Float] = [m.0.0, m.0.1, m.0.2, m.1.0, m.1.1, m.1.2, m.2.0, m.2.1, m.2.2]
-        return RawSensorData(
+        var sensor = RawSensorData(
             width: Int(raw.width),
             height: Int(raw.height),
             photosites: Array(UnsafeBufferPointer(start: base, count: count)),
@@ -136,6 +137,8 @@ extension RawDecoder {
             orientation: RawOrientation(rawValue: Int(raw.flip)) ?? .up,
             metadata: RawMetadata(raw.metadata)
         )
+        sensor.repairHotPixels()
+        return sensor
     }
 }
 
