@@ -160,6 +160,24 @@ struct CrossProcessApp: App {
                 Button("Photo Info") { panelMode = .info }.keyboardShortcut("3")
                 Button("Export Settings") { panelMode = .export }.keyboardShortcut("4")
                 Divider()
+                Button(model.showsFilterRules ? "Hide Filter Rules" : "Filter…") {
+                    if model.showsFilterRules { model.showsFilterRules = false }
+                    else { model.layout = .grid; model.showsFilterRules = true }
+                }
+                .keyboardShortcut("f")
+                .disabled(model.showingImport)
+                Menu("Sort By") {
+                    Picker("Sort By", selection: Binding(get: { model.sort }, set: { model.sort = $0 })) {
+                        ForEach(PhotoSort.allCases) { Text($0.title(inCollection: model.isCollection)).tag($0) }
+                    }
+                    .pickerStyle(.inline)
+                    Picker("Order", selection: Binding(get: { model.sortAscending }, set: { model.sortAscending = $0 })) {
+                        Text(model.sort.orderTitle(ascending: true)).tag(true)
+                        Text(model.sort.orderTitle(ascending: false)).tag(false)
+                    }
+                    .pickerStyle(.inline)
+                }
+                .disabled(model.showingImport)
                 Toggle("Show Photos in Subfolders",
                        isOn: Binding(get: { model.includeSubfolders }, set: { model.includeSubfolders = $0 }))
                 // As Finder's View > Show Status Bar, and its shortcut.

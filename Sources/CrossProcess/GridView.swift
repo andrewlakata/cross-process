@@ -12,6 +12,11 @@ struct GridView: View {
     var body: some View {
         let files = model.visibleFiles
         VStack(spacing: 0) {
+            if model.showsFilterRules {
+                // Above the grid, so a row's suggestions show over the photos.
+                FilterRulesView(model: model).zIndex(1)
+                Divider()
+            }
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: model.gridSize, maximum: model.gridSize * 1.3),
@@ -69,7 +74,7 @@ struct GridView: View {
                     } else {
                         VStack(spacing: 8) {
                             Text("No photos match the filter").foregroundStyle(.secondary)
-                            Button("Show All") { model.filter = PhotoFilter() }
+                            Button("Show All") { model.clearFilters() }
                         }
                     }
                 }
@@ -86,7 +91,18 @@ struct GridView: View {
                         .font(.caption).foregroundStyle(.orange).lineLimit(1)
                 }
                 Spacer()
+                SortMenu(model: model)
+                Divider().frame(height: 14)
                 FilterBar(filter: $model.filter)
+                Button { model.showsFilterRules.toggle() } label: {
+                    Image(systemName: model.filterRules.isActive ? "line.3.horizontal.decrease.circle.fill"
+                          : "line.3.horizontal.decrease.circle")
+                        .foregroundStyle(model.filterRules.isActive ? Color.accentColor : .secondary)
+                }
+                .buttonStyle(.borderless)
+                .help(model.showsFilterRules ? "Hide the filter rules (⌘F)"
+                      : "Filter by date, camera, lens, look, name and more (⌘F)")
+                .accessibilityLabel("Filter rules")
                 Divider().frame(height: 14)
                 Image(systemName: "square.grid.3x3").font(.caption).foregroundStyle(.secondary)
                 ResettableSlider(value: Binding(get: { Double(model.gridSize) }, set: { model.gridSize = CGFloat($0) }),
@@ -166,6 +182,32 @@ private struct FolderHeader: View {
 }
 
 /// Minimum stars, picks only, and whether rejects show.
+/// The order of the photos: file name (or the collection's order),
+/// capture date or rating, either way round.
+struct SortMenu: View {
+    @Bindable var model: DevelopModel
+
+    var body: some View {
+        let inCollection = model.isCollection
+        Menu {
+            Picker("Sort By", selection: $model.sort) {
+                ForEach(PhotoSort.allCases) { Text($0.title(inCollection: inCollection)).tag($0) }
+            }
+            .pickerStyle(.inline)
+            Picker("Order", selection: $model.sortAscending) {
+                Text(model.sort.orderTitle(ascending: true)).tag(true)
+                Text(model.sort.orderTitle(ascending: false)).tag(false)
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Label(model.sort.title(inCollection: inCollection), systemImage: "arrow.up.arrow.down")
+        }
+        .fixedSize()
+        .controlSize(.small)
+        .help("Sort the photos")
+    }
+}
+
 struct FilterBar: View {
     @Binding var filter: PhotoFilter
 
@@ -181,9 +223,11 @@ struct FilterBar: View {
             .fixedSize()
             Toggle(isOn: $filter.picksOnly) { Label("Picks", systemImage: "flag.fill") }
                 .toggleStyle(.button)
+                .fixedSize()
                 .help("Show only picks")
             Toggle(isOn: $filter.hideRejected) { Label("Hide Rejects", systemImage: "eye.slash") }
                 .toggleStyle(.button)
+                .fixedSize()
                 .help("Hide rejected photos")
             if filter.isActive {
                 Button("Clear") { filter = PhotoFilter() }.buttonStyle(.link)

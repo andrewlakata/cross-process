@@ -272,6 +272,9 @@ final class DevelopModel {
         didSet {
             let expanded = withVirtualCopies(files)
             if expanded != files { files = expanded }
+            listVersion &+= 1
+            listing.filesVersion &+= 1
+            if wantsPhotoDetails { scheduleDetailsRead() }
         }
     }
     /// The open folder's virtual copies: each photo's copy numbers, from
@@ -315,7 +318,7 @@ final class DevelopModel {
     var listGeneration = 0
     var listCancel: CancelFlag?
     /// Stars and flags, read from the XMP sidecars when the folder opens.
-    var ratings: [URL: PhotoRating] = [:]
+    var ratings: [URL: PhotoRating] = [:] { didSet { listVersion &+= 1 } }
     /// Titles, captions and keywords read so far (DevelopModel+Descriptions).
     var descriptions: [URL: PhotoDescription] = [:]
     /// Photos still being read for the Info panel.
@@ -324,6 +327,40 @@ final class DevelopModel {
     /// Described while a read of them was under way: the read doesn't win.
     @ObservationIgnored var describedDuringRead: Set<URL> = []
     var filter = PhotoFilter()
+    /// The filter's rows, as Finder's search has them (DevelopModel+Filter).
+    var filterRules = FilterRules() { didSet { if filterRules != oldValue { filterRulesChanged() } } }
+    /// The rows show above the grid.
+    var showsFilterRules = false
+    /// How the grid and film strip order the photos, kept between launches.
+    var sort = PhotoSort(rawValue: UserDefaults.standard.string(forKey: "photoSort") ?? "") ?? .name {
+        didSet {
+            guard sort != oldValue else { return }
+            UserDefaults.standard.set(sort.rawValue, forKey: "photoSort")
+            sortAscending = sort.startsAscending
+            if sort == .taken { scheduleDetailsRead() } else if !wantsPhotoDetails { stopReadingDetails() }
+        }
+    }
+    var sortAscending = UserDefaults.standard.object(forKey: "photoSortAscending") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(sortAscending, forKey: "photoSortAscending") }
+    }
+    /// Photo details read so far, loaded from the cache when a rule first
+    /// needs them; `detailsVersion` changes as more come in.
+    @ObservationIgnored var detailsStore: PhotoDetailsStore?
+    var detailsVersion = 0
+    /// How far the background read of photo details has got, while it runs.
+    var detailsProgress: (done: Int, total: Int)?
+    @ObservationIgnored var detailsCancel: CancelFlag?
+    @ObservationIgnored var detailsGeneration = 0
+    /// Bumped when the photos or their ratings change, and when edits do,
+    /// so the filtered list is worked out again only then.
+    @ObservationIgnored var listVersion = 0
+    @ObservationIgnored var editsVersion = 0
+    /// The visible list, worked out in the background for a large library
+    /// (DevelopModel+Filter); `visibleRevision` changes when a new one is ready.
+    @ObservationIgnored let listing = VisibleListing()
+    var visibleRevision = 0
+    /// Cameras and lenses among the open photos, for the rows' suggestions.
+    @ObservationIgnored var foundDetailsCache: [FilterRule.Field: (list: Int, details: Int, values: [FoundDetail])] = [:]
     /// A problem (a rating or edits not saved, a look not found), shown in
     /// amber in the status bar for a while. Confirmations go to `notify`.
     var sidecarNotice: String? {
@@ -508,7 +545,7 @@ final class DevelopModel {
     var temperature = 5500.0 { didSet { slidersMoved(oldValue != temperature) } }
     var tint = 0.0 { didSet { slidersMoved(oldValue != tint) } }
 
-    var edits: [URL: PhotoEdits] = [:]
+    var edits: [URL: PhotoEdits] = [:] { didSet { editsVersion &+= 1 } }
     /// What each photo's edit sidecar holds, as far as this app knows; no
     /// entry means no sidecar.
     var savedEdits: [URL: PhotoEdits] = [:]
@@ -609,6 +646,9 @@ final class DevelopModel {
             let typed = MainActor.assumeIsolated { () -> Bool in
                 guard event.modifierFlags.intersection([.command, .control]).isEmpty,
                       let text = event.window?.firstResponder as? NSTextView, text.isEditable else { return false }
+                // A list of suggestions under the field takes the arrows,
+                // Return and Esc (FilterRulesView).
+                if let suggestions = TextSuggestionKeys.handler, suggestions(event.keyCode) { return true }
                 text.keyDown(with: event)
                 return true
             }

@@ -121,7 +121,7 @@ extension DevelopModel {
     /// row, so moving past a group's last row lands in the next group's
     /// first, in the same column where there is one.
     func rowNeighbour(down: Bool) -> URL? {
-        let groups = photoGroups(visibleFiles)
+        let groups = visibleGroups()
         let columns = max(1, gridColumns)
         guard let selection,
               let g = groups.firstIndex(where: { $0.contains(selection) }),

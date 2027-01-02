@@ -23,7 +23,6 @@ struct PhotoFilter: Equatable {
 extension DevelopModel {
     nonisolated static let sidecarQueue = DispatchQueue(label: "cross-process.sidecars", qos: .utility)
 
-    var visibleFiles: [URL] { files.filter { filter.passes(rating(of: $0)) } }
 
     /// A virtual copy's rating and flag are its photo's: they're the file's,
     /// in its XMP.
